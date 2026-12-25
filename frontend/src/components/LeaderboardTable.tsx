@@ -9,6 +9,13 @@ interface LeaderboardTableProps {
   limit?: number;
 }
 
+/** Top three get a metal tone on the rank numeral; everyone else stays quiet. */
+const MEDAL: Record<number, string> = {
+  1: 'text-[var(--kb-gold)]',
+  2: 'text-[#aeb4bf]',
+  3: 'text-[#c98a5a]',
+};
+
 /** Ranked prediction leaderboard; highlights the signed-in user's row. */
 export function LeaderboardTable({
   entries,
@@ -36,7 +43,7 @@ export function LeaderboardTable({
         </div>
 
         {myEntry && (
-          <div className="animate-banner-in rounded-[4px] border border-[var(--kb-green)]/35 bg-[var(--kb-green)]/12 px-3 py-1.5 text-xs">
+          <div className="animate-banner-in rounded-lg bg-[var(--kb-green)]/12 px-3 py-1.5 text-xs">
             <span className="text-[var(--kb-text-2)]">Your Rank: </span>
             <span className="font-display tabular-score font-bold text-[var(--kb-green)]">
               #{myIndex + 1} · {myEntry.points} pts
@@ -81,12 +88,7 @@ export function LeaderboardTable({
                 // Competition ranking: equal points share a rank (1, 1, 3).
                 const rank = entries.findIndex((e) => e.points === entry.points) + 1;
                 const isMe = currentUser?.id === entry.userId;
-                const rankTone =
-                  rank === 1
-                    ? 'text-[var(--kb-green)]'
-                    : rank <= 3
-                      ? 'text-[var(--kb-text)]'
-                      : 'text-[var(--kb-muted)]';
+                const rankTone = MEDAL[rank] ?? 'text-[var(--kb-muted)]';
 
                 return (
                   <tr
@@ -95,9 +97,7 @@ export function LeaderboardTable({
                     className={`kb-row animate-panel-enter transition-colors ${isMe ? 'kb-row-me' : ''} ${
                       isMe
                         ? 'bg-[var(--kb-green)]/12'
-                        : rank <= 3
-                          ? 'bg-[var(--kb-surface-tint)] hover:bg-[var(--kb-surface-hover)]'
-                          : 'hover:bg-[var(--kb-surface-tint)]'
+                        : 'hover:bg-[var(--kb-surface-tint)]'
                     }`}
                   >
                     <td className={`font-score py-3 pl-5 pr-2 text-3xl ${rankTone}`}>
@@ -132,6 +132,13 @@ export function LeaderboardTable({
               })}
             </tbody>
           </table>
+          {myEntry && (
+            <div className="sticky bottom-0 flex items-center gap-3 border-t border-[var(--kb-border)] bg-[var(--kb-surface-2)] px-5 py-3">
+              <span className="kb-eyebrow">Your position</span>
+              <span className="font-score ml-auto text-2xl">#{myIndex + 1}</span>
+              <span className="font-score w-14 text-right text-2xl text-[var(--kb-green)]">{myEntry.points}</span>
+            </div>
+          )}
         </div>
       )}
     </section>

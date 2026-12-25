@@ -32,7 +32,7 @@ export function PredictionSheet({ open, onClose, over, children }: PredictionShe
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label={`Predict over ${over}`}>
+    <div className="fixed inset-0 z-50 sm:flex sm:items-center sm:justify-center" role="dialog" aria-modal="true" aria-label={`Predict over ${over}`}>
       <button
         type="button"
         aria-label="Close prediction"
@@ -40,14 +40,15 @@ export function PredictionSheet({ open, onClose, over, children }: PredictionShe
         onClick={onClose}
         className="absolute inset-0 bg-black/55"
       />
-      <div className="absolute inset-x-0 bottom-0 mx-auto max-h-[85vh] max-w-[560px] overflow-y-auto rounded-t-[28px] bg-[var(--kb-bg)] px-3.5 pb-8 pt-3">
+      <div className="animate-modal-in absolute inset-x-0 bottom-0 mx-auto max-h-[85vh] max-w-[560px] overflow-y-auto rounded-t-[20px] bg-[var(--kb-bg)] px-3.5 pb-[max(2rem,env(safe-area-inset-bottom))] pt-2 shadow-[0_0_0_1px_var(--kb-border-soft)] sm:relative sm:inset-auto sm:rounded-[20px] sm:pb-6">
+        <div className="mx-auto mb-2 h-1 w-9 rounded-full bg-[var(--kb-border)] sm:hidden" aria-hidden="true" />
         <div className="mb-2 flex justify-end">
           <button
             ref={closeRef}
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="grid h-9 w-9 place-items-center rounded-full bg-[var(--kb-surface-2)] text-[var(--kb-text-2)]"
+            className="grid h-9 w-9 place-items-center rounded-[10px] bg-[var(--kb-surface-2)] text-[var(--kb-text-2)]"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>

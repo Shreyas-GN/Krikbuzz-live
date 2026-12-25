@@ -30,12 +30,12 @@ export function MatchTabBar({ active, onChange }: MatchTabBarProps) {
   }, [active]);
 
   return (
-    <div className="kb-tabbar sticky top-[76px] z-20 rounded-2xl px-4 shadow-[inset_0_0_0_1px_var(--kb-card-ring)] sm:px-5">
+    <div className="kb-tabbar sticky top-[76px] z-20 border-b border-[var(--kb-border-soft)] px-4 sm:px-5">
       <div
         ref={listRef}
         role="tablist"
         aria-label="Match sections"
-        className="kb-slide kb-no-scrollbar mx-auto flex max-w-[1100px] gap-6 overflow-x-auto"
+        className="kb-slide kb-no-scrollbar mx-auto flex max-w-[1100px] xl:max-w-[1280px] gap-6 overflow-x-auto"
       >
         <span className="kb-slider" aria-hidden="true" />
         {TABS.map(({ key, label }) => (

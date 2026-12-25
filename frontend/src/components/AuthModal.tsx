@@ -274,13 +274,8 @@ export function AuthModal({ open, onClose, onSuccess }: AuthModalProps) {
       {/* ── Preview side (desktop): what an account unlocks ───── */}
       <aside
         aria-hidden="true"
-        className="relative hidden overflow-hidden bg-[#0b0b0e] p-12 text-white lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:justify-between"
+        className="relative hidden overflow-hidden border-l border-[var(--kb-border-soft)] bg-[var(--kb-surface)] p-12 text-[var(--kb-text)] lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:justify-between"
       >
-        <div
-          className="pointer-events-none absolute -right-40 -top-40 h-[520px] w-[520px] rounded-full opacity-[0.14]"
-          style={{ background: 'radial-gradient(closest-side, var(--kb-gold), transparent)' }}
-        />
-
         <p className="relative font-score text-[64px] uppercase leading-[0.9] xl:text-[88px]">
           Call every over.
           <br />
@@ -288,8 +283,8 @@ export function AuthModal({ open, onClose, onSuccess }: AuthModalProps) {
         </p>
 
         <div className="relative mx-auto w-full max-w-[460px] space-y-3">
-          <div className="rounded-3xl bg-white/[0.06] p-5 ring-1 ring-white/10">
-            <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-[0.09em] text-white/55">
+          <div className="rounded-2xl bg-[var(--kb-surface-2)] p-5">
+            <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-[0.09em] text-[var(--kb-muted)]">
               <span className="flex items-center gap-2">
                 <span className="kb-live-dot h-1.5 w-1.5 rounded-full bg-[var(--kb-red)]" />
                 Live · IND v AUS
@@ -297,11 +292,11 @@ export function AuthModal({ open, onClose, onSuccess }: AuthModalProps) {
               <span>18.2 ov</span>
             </div>
             <p className="font-score mt-2 text-[72px] leading-none">
-              187<span className="text-white/40">/4</span>
+              187<span className="text-[var(--kb-muted)]">/4</span>
             </p>
           </div>
 
-          <div className="rounded-3xl bg-white/[0.06] p-5 ring-1 ring-white/10">
+          <div className="rounded-2xl bg-[var(--kb-surface-2)] p-5">
             <div className="flex items-center justify-between">
               <p className="text-sm font-bold">How many runs in over 19?</p>
               <span className="kb-sticker">+10 pts</span>
@@ -311,7 +306,7 @@ export function AuthModal({ open, onClose, onSuccess }: AuthModalProps) {
                 <span
                   key={opt}
                   className={`rounded-xl py-2.5 text-center text-sm font-bold ${
-                    i === 1 ? 'bg-[var(--kb-gold)] text-black' : 'bg-white/[0.07] text-white/75'
+                    i === 1 ? 'bg-[var(--kb-gold)] text-black' : 'bg-[var(--kb-surface-hover)] text-[var(--kb-text-2)]'
                   }`}
                 >
                   {opt}
@@ -320,14 +315,14 @@ export function AuthModal({ open, onClose, onSuccess }: AuthModalProps) {
             </div>
           </div>
 
-          <div className="rounded-3xl bg-white/[0.06] p-5 ring-1 ring-white/10 [@media(max-height:900px)]:hidden">
-            <p className="text-[11px] font-bold uppercase tracking-[0.09em] text-white/55">Leaderboard</p>
+          <div className="rounded-2xl bg-[var(--kb-surface-2)] p-5 [@media(max-height:900px)]:hidden">
+            <p className="text-[11px] font-bold uppercase tracking-[0.09em] text-[var(--kb-muted)]">Leaderboard</p>
             <ul className="mt-3 space-y-2.5">
               {PREVIEW_BOARD.map((row) => (
                 <li key={row.rank} className="flex items-center gap-3 text-sm">
-                  <span className="w-4 font-score text-lg text-white/45">{row.rank}</span>
+                  <span className="w-4 font-score text-lg text-[var(--kb-muted)]">{row.rank}</span>
                   <span className="flex-1 font-semibold">{row.name}</span>
-                  <span className="tabular-score font-bold text-white/80">{row.pts}</span>
+                  <span className="tabular-score font-bold text-[var(--kb-text-2)]">{row.pts}</span>
                 </li>
               ))}
               <li className="flex items-center gap-3 rounded-xl bg-[var(--kb-gold)]/15 px-2 py-2 text-sm ring-1 ring-[var(--kb-gold)]/40">
@@ -338,7 +333,7 @@ export function AuthModal({ open, onClose, onSuccess }: AuthModalProps) {
           </div>
         </div>
 
-        <p className="relative text-xs text-white/40">Preview with sample data. Predictions are for fun and bragging rights.</p>
+        <p className="relative text-xs text-[var(--kb-muted)]">Preview with sample data. Predictions are for fun and bragging rights.</p>
       </aside>
     </div>
   );

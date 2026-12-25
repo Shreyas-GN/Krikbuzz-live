@@ -1,4 +1,5 @@
 import type { MatchInfo, Scorecard } from '../types';
+import { teamBrand } from '../utils/teams';
 import { winProbability } from '../../../worker/src/winProbability';
 
 interface WinProbabilityProps {
@@ -18,27 +19,32 @@ export function WinProbability({ match, scorecard, maxOvers }: WinProbabilityPro
     maxOvers,
   });
 
+  const colorA = teamBrand(match.team_a).color;
+  const colorB = teamBrand(match.team_b).color;
+
   return (
     <div>
       <div className="flex items-baseline justify-between">
-        <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--kb-muted)]">Win probability</p>
+        <p className="kb-eyebrow">Win probability</p>
         <span className="text-[10px] text-[var(--kb-muted)]">model estimate</span>
       </div>
-      <div className="mt-1 flex items-center justify-between font-display tabular-score text-sm font-bold text-[var(--kb-text)]">
-        <span>
-          {match.team_a} {teamA}%
+      <div className="mt-1.5 flex items-end justify-between gap-3">
+        <span className="flex items-baseline gap-1.5">
+          <span className="font-score text-[28px]" style={{ color: colorA }}>{teamA}%</span>
+          <span className="text-xs font-semibold text-[var(--kb-text-2)]">{match.team_a}</span>
         </span>
-        <span>
-          {teamB}% {match.team_b}
+        <span className="flex items-baseline gap-1.5">
+          <span className="text-xs font-semibold text-[var(--kb-text-2)]">{match.team_b}</span>
+          <span className="font-score text-[28px]" style={{ color: colorB }}>{teamB}%</span>
         </span>
       </div>
       <div
         role="img"
         aria-label={`Win probability: ${match.team_a} ${teamA} percent, ${match.team_b} ${teamB} percent`}
-        className="mt-1.5 flex h-2 overflow-hidden rounded-full bg-[var(--kb-border)]"
+        className="mt-1.5 flex h-1.5 gap-0.5 overflow-hidden rounded-full"
       >
-        <div className="h-full bg-[var(--kb-green)] transition-[width] duration-700 ease-out" style={{ width: `${teamA}%` }} />
-        <div className="h-full bg-[var(--kb-amber)] transition-[width] duration-700 ease-out" style={{ width: `${teamB}%` }} />
+        <div className="h-full rounded-full transition-[width] duration-700 ease-out" style={{ width: `${teamA}%`, background: colorA }} />
+        <div className="h-full rounded-full transition-[width] duration-700 ease-out" style={{ width: `${teamB}%`, background: colorB }} />
       </div>
     </div>
   );

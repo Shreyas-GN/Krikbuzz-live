@@ -65,8 +65,8 @@ export function rowFromFixture(f: FixtureRow): RowData {
 function Score({ text, muted }: { text: string; muted: boolean }) {
   const m = text.match(/^(\S+)\s*\(([^)]+)\)$/);
   return (
-    <span className={`flex items-baseline justify-end gap-1.5 tabular-score ${muted ? 'text-[var(--kb-muted)]' : ''}`}>
-      <span className={`text-[17px] ${muted ? 'font-medium' : 'font-bold'}`}>{m ? m[1] : text}</span>
+    <span className={`flex items-baseline justify-end gap-1.5 ${muted ? 'text-[var(--kb-muted)]' : ''}`}>
+      <span className={`font-score text-[24px] ${muted ? 'opacity-60' : ''}`}>{m ? m[1] : text}</span>
       {m && <span className="w-12 text-right text-[12px] text-[var(--kb-muted)]">{m[2]}</span>}
     </span>
   );
@@ -77,10 +77,11 @@ export function MatchRow({ row, onOpen }: { row: RowData; onOpen: () => void }) 
   const when = row.when ? whenLabel(row.when, false) : '';
   const clock = row.when ? new Date(row.when).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : '';
   return (
+    <div className="@container">
     <button
       type="button"
       onClick={onOpen}
-      className="kb-index-row group grid-cols-[56px_minmax(0,1fr)_auto_16px] gap-x-3 px-1 py-3 sm:grid-cols-[72px_minmax(0,1fr)_minmax(0,200px)_16px] sm:px-2"
+      className="kb-index-row group grid-cols-[56px_minmax(0,1fr)_auto_16px] gap-x-3 px-1 py-3 @md:grid-cols-[72px_minmax(0,1fr)_minmax(0,200px)_16px] @md:px-2"
     >
       <span className="text-[12px] font-semibold leading-tight text-[var(--kb-muted)]">
         {row.state === 'live' || row.state === 'break' ? (
@@ -116,18 +117,19 @@ export function MatchRow({ row, onOpen }: { row: RowData; onOpen: () => void }) 
         })}
       </span>
 
-      <span className="hidden min-w-0 flex-col items-end gap-1 text-right sm:flex">
+      <span className="hidden min-w-0 flex-col items-end gap-1 text-right @md:flex">
         {row.state === 'final' && <span className="kb-pill">{shortResult(row.result)}</span>}
         {row.state === 'break' && <span className="kb-pill">Innings break</span>}
         <span className="truncate text-[12px] text-[var(--kb-muted)]">{[row.label, row.venue].filter(Boolean).join(' · ')}</span>
       </span>
-      <span className="col-start-3 flex items-center sm:hidden">
+      <span className="col-start-3 flex items-center @md:hidden">
         {row.state === 'final' && <span className="kb-pill">{shortResult(row.result)}</span>}
         {row.state === 'break' && <span className="kb-pill">Break</span>}
         {(row.state === 'next' || row.state === 'live') && <span className="text-[11px] text-[var(--kb-muted)]">{row.label}</span>}
       </span>
 
-      <ChevronRight className="hidden h-4 w-4 text-[var(--kb-muted)] sm:block" aria-hidden="true" />
+      <ChevronRight className="hidden h-4 w-4 text-[var(--kb-muted)] @md:block" aria-hidden="true" />
     </button>
+    </div>
   );
 }

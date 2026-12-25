@@ -47,7 +47,7 @@ export function ScoresStrip({ matches, activeId, onOpen }: ScoresStripProps) {
 
   return (
     <nav aria-label="Matches" className="kb-strip">
-      <div className="kb-no-scrollbar mx-auto flex max-w-[1100px] snap-x snap-proximity overflow-x-auto pb-1 pr-3 sm:px-3">
+      <div className="kb-no-scrollbar mx-auto flex max-w-[1100px] xl:max-w-[1280px] snap-x snap-proximity overflow-x-auto pb-1 pr-3 sm:px-3">
         {shown.map((m) => {
           const state = stateOf(m);
           const winner = state === 'final' ? winnerOf(m) : null;

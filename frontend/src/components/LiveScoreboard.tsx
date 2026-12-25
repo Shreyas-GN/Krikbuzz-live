@@ -113,7 +113,7 @@ export function LiveScoreboard({
             className="animate-banner-in pointer-events-none absolute inset-x-0 top-12 z-20 flex justify-center px-3"
           >
             <div
-              className={`flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold shadow-lg ${
+              className={`flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold ${
                 flash.kind === 'WICKET'
                   ? 'bg-[var(--kb-red)] text-white'
                   : flash.kind === 'SIX'
@@ -252,7 +252,7 @@ export function LiveScoreboard({
       </div>
 
 
-      <div className="mt-6 grid gap-4 lg:grid-cols-2">
+      <div className="mt-6 grid gap-4 xl:grid-cols-2">
         <div className="glass-panel space-y-4 p-4">
           {!isUpcoming && <LastBallStrip ball={lastBall} receivedAt={lastBallReceivedAt} animate={lastBallIsLive} />}
           <CurrentOverTracker

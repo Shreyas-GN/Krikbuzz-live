@@ -647,7 +647,7 @@ export function App() {
     <div className="stadium-backdrop min-h-screen text-[var(--kb-text)]">
       {/* Black masthead: wordmark, mono nav, controls. */}
       <header ref={headerRef} className="kb-masthead sticky top-0 z-30 px-2.5 sm:px-4">
-        <div className="kb-topbar mx-auto grid h-14 max-w-[1100px] grid-cols-[auto_1fr_auto] items-center gap-3 px-3.5 sm:px-5">
+        <div className="kb-topbar mx-auto grid h-14 max-w-[1100px] xl:max-w-[1280px] grid-cols-[auto_1fr_auto] items-center gap-3 px-3.5 sm:px-5">
           <button
             type="button"
             onClick={() => go('/')}
@@ -702,7 +702,7 @@ export function App() {
 
             {user ? (
               <>
-                <span className="hidden rounded-full bg-[var(--kb-surface-hover)] px-3.5 py-2 text-xs font-bold sm:inline-block">
+                <span className="hidden rounded-lg bg-[var(--kb-surface-hover)] px-3 py-2 text-xs font-semibold sm:inline-block">
                   {user.name}
                 </span>
                 <button type="button" onClick={handleLogout} aria-label="Log out" title="Sign out" className="kb-icon-btn">
@@ -722,17 +722,17 @@ export function App() {
 
       <ScoresStrip matches={matches} activeId={activeMatchId} onOpen={(id) => go(matchPath(id))} />
 
-      <main className="mx-auto max-w-[1100px] px-3.5 pb-48 pt-6 sm:px-6 lg:pb-32 lg:pt-8">
+      <main className="mx-auto max-w-[1100px] xl:max-w-[1280px] px-3.5 pb-48 pt-6 sm:px-6 lg:pb-32 lg:pt-8">
         {route.page === 'matches' && (
-          <div className="animate-panel-enter space-y-12">
-            <section aria-label="Featured match">
+          <div className="animate-panel-enter grid gap-12 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-x-10">
+            <section aria-label="Featured match" className="min-w-0">
               <p className="kb-eyebrow mb-3">{match?.status === 'completed' ? 'Latest result' : match?.status === 'upcoming' ? 'Up next' : 'Live now'}</p>
               {scoreboard}
 
               {match?.status === 'live' && <div className="mt-5">{predictFeatured}</div>}
 
               {match && match.status !== 'upcoming' && (
-                <div className={`${columns} mt-8`}>
+                <div className="kb-stagger mt-8 grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
                   <MatchCommentary
                     balls={balls}
                     loading={loading}
@@ -752,12 +752,14 @@ export function App() {
               </button>
             </section>
 
-            <MatchesHub matches={matches} onOpenMatch={(id) => go(matchPath(id))} onOpenArchives={() => go('/archives')} />
+            <div className="min-w-0 space-y-12 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto lg:pr-1 kb-scroll">
+              <MatchesHub matches={matches} onOpenMatch={(id) => go(matchPath(id))} onOpenArchives={() => go('/archives')} />
 
-            <section aria-label="Latest news">
-              <h2 className="kb-display mb-3 text-[28px]">News</h2>
-              <NewsFeed limit={3} onOpenMatch={(id) => go(matchPath(id))} onOpenAll={() => go('/news')} />
-            </section>
+              <section aria-label="Latest news">
+                <h2 className="kb-display mb-3 text-[28px]">News</h2>
+                <NewsFeed limit={3} onOpenMatch={(id) => go(matchPath(id))} onOpenAll={() => go('/news')} />
+              </section>
+            </div>
           </div>
         )}
 
