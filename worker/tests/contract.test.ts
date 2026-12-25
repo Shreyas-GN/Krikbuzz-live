@@ -155,6 +155,23 @@ describe('ball feed and replay', () => {
 });
 
 describe('predictions and leaderboard', () => {
+  it('reports how fans split across ranges for an over, publicly', async () => {
+    const a = (await signup('dist-a@example.com')).data;
+    const b = (await signup('dist-b@example.com', 'Fan B')).data;
+    const c = (await signup('dist-c@example.com', 'Fan C')).data;
+    await post('/api/matches/demo/predictions', { innings: 1, over: 4, bucket: '6-10' }, a.token);
+    await post('/api/matches/demo/predictions', { innings: 1, over: 4, bucket: '6-10' }, b.token);
+    await post('/api/matches/demo/predictions', { innings: 1, over: 4, bucket: '0-5' }, c.token);
+
+    const res = await call('/api/matches/demo/predictions/distribution?innings=1&over=4');
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ innings: 1, over: 4, total: 3, counts: { '6-10': 2, '0-5': 1 } });
+
+    const empty = await (await call('/api/matches/demo/predictions/distribution?innings=1&over=9')).json();
+    expect(empty).toEqual({ innings: 1, over: 9, total: 0, counts: {} });
+    expect((await call('/api/matches/demo/predictions/distribution?innings=x&over=1')).status).toBe(400);
+  });
+
   it('requires auth and validates the bucket', async () => {
     expect((await post('/api/matches/demo/predictions', { innings: 1, over: 2, bucket: '0-5' })).status).toBe(401);
     const { data } = await signup('p0@example.com');

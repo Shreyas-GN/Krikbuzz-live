@@ -111,6 +111,13 @@ export interface Prediction {
   points_awarded: number | null;
 }
 
+export interface PickDistribution {
+  innings: number;
+  over: number;
+  total: number;
+  counts: Record<string, number>;
+}
+
 export interface LeaderboardEntry {
   userId: number;
   name: string;

@@ -422,6 +422,31 @@ app.get('/api/matches/:id/predictions', requireAuth, async (c) => {
   return c.json({ predictions });
 });
 
+/** How the fans split across the run ranges for one over. Public and anonymous: counts only. */
+app.get('/api/matches/:id/predictions/distribution', async (c) => {
+  const matchId = c.req.param('id');
+  const innings = Number(c.req.query('innings'));
+  const over = Number(c.req.query('over'));
+  if (!Number.isInteger(innings) || innings < 1 || innings > 4 || !Number.isInteger(over) || over < 1 || over > 200) {
+    return c.json({ error: 'innings and over must be positive integers' }, 400);
+  }
+
+  const { results } = await c.env.DB.prepare(
+    `SELECT bucket, COUNT(*) AS n FROM predictions
+     WHERE match_id = ? AND innings = ? AND over_num = ? GROUP BY bucket`
+  )
+    .bind(matchId, innings, over)
+    .all<{ bucket: string; n: number }>();
+
+  const counts: Record<string, number> = {};
+  let total = 0;
+  for (const row of results) {
+    counts[row.bucket] = Number(row.n);
+    total += Number(row.n);
+  }
+  return c.json({ innings, over, total, counts });
+});
+
 app.get('/api/matches/:id/leaderboard', async (c) => {
   const matchId = c.req.param('id');
   if (!(await matchExists(c.env.DB, matchId))) {

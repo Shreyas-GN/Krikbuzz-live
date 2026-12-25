@@ -8,6 +8,7 @@ import type {
   LeaderboardEntry,
   LeaderboardScope,
   MatchInfo,
+  PickDistribution,
   PlayerBatterLeader,
   PlayerBowlerLeader,
   RealFeed,
@@ -143,6 +144,11 @@ export const api = {
   getLeaderboard: (matchId: string, scope: LeaderboardScope = 'match') =>
     apiRequest<{ leaderboard: LeaderboardEntry[]; scope: LeaderboardScope }>(
       `/api/matches/${matchId}/leaderboard${scope === 'match' ? '' : `?scope=${scope}`}`
+    ),
+
+  getPickDistribution: (matchId: string, innings: number, over: number) =>
+    apiRequest<PickDistribution>(
+      `/api/matches/${matchId}/predictions/distribution?innings=${innings}&over=${over}`
     ),
 
   getChat: (matchId: string) =>

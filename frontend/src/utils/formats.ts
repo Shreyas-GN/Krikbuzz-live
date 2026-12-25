@@ -1,4 +1,4 @@
-import type { Bucket, MatchFormat } from '../types';
+import type { Bucket, MatchFormat, Scorecard } from '../types';
 
 /** Mirrors the server's FORMAT_BUCKETS: label plus the highest run total (inclusive) of each of the first two ranges. */
 const FORMATS: Record<MatchFormat, { buckets: [string, string, string]; limits: [number, number] }> = {
@@ -13,6 +13,14 @@ export const bucketsFor = (format: MatchFormat = 'T20'): [string, string, string
 export function runsToBucket(runs: number, format: MatchFormat = 'T20'): Bucket {
   const { buckets, limits } = FORMATS[format];
   return runs <= limits[0] ? buckets[0] : runs <= limits[1] ? buckets[1] : buckets[2];
+}
+
+/** The over a fan can still predict: the current one until its first ball, then the next. */
+export function nextPredictionOver(scorecard: Scorecard | null): { innings: number; over: number } {
+  const innings = scorecard?.innings ?? 1;
+  const started = (scorecard?.thisOver.length ?? 0) > 0;
+  const current = scorecard?.currentOver ?? 1;
+  return { innings, over: started ? current + 1 : current };
 }
 
 /** Display label: ranges use an en dash ("0–5"), open-ended ones are shown as-is. */

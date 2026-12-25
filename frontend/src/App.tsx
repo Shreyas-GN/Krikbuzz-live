@@ -17,12 +17,14 @@ import type {
   EventFlash,
   InningsSummary,
   LeaderboardEntry,
+  PickDistribution,
   MatchInfo,
   Prediction,
   Scorecard,
   User,
 } from './types';
 import { deriveInningsStats } from './utils/matchStats';
+import { nextPredictionOver } from './utils/formats';
 import { playBallCue, playLockCue, type BallCue } from './utils/soundEffects';
 import { readSession, readStorage, writeSession, writeStorage } from './utils/safeStorage';
 import { LiveScoreboard } from './components/LiveScoreboard';
@@ -30,6 +32,7 @@ import { MatchStatsTabs } from './components/MatchStatsTabs';
 import { MatchCommentary } from './components/MatchCommentary';
 import { AskMatch } from './components/AskMatch';
 import { PredictionPanel } from './components/PredictionPanel';
+import { PredictionDock } from './components/PredictionDock';
 import { LeaderboardTable } from './components/LeaderboardTable';
 import { ScopedLeaderboard } from './components/ScopedLeaderboard';
 import { LiveChat } from './components/LiveChat';
@@ -71,6 +74,9 @@ export function App() {
   const [route, go] = useRoute();
   const [selectedMatchId, setSelectedMatchId] = useState<string>(route.page === 'match' ? route.matchId : 'demo');
   const heroRef = useRef<HTMLDivElement>(null);
+  const predictStripRef = useRef<HTMLDivElement>(null);
+  const [stripVisible, setStripVisible] = useState(false);
+  const [fanShare, setFanShare] = useState<PickDistribution | null>(null);
   const headerRef = useRef<HTMLElement>(null);
   useScrollProgress(headerRef);
   const [match, setMatch] = useState<MatchInfo | null>(null);
@@ -182,6 +188,42 @@ export function App() {
         // Counting views is best-effort and must never disturb the page.
       });
   }, [routeMatchId]);
+
+  const pickTarget = nextPredictionOver(scorecard);
+
+  // Fan split for the over open for predictions: refetched when the over changes, when this fan
+  // locks a pick, and every few seconds so the percentages move while the over is still open.
+  useEffect(() => {
+    let cancelled = false;
+    const load = () => {
+      api
+        .getPickDistribution(selectedMatchId, pickTarget.innings, pickTarget.over)
+        .then((d) => {
+          if (!cancelled) setFanShare(d);
+        })
+        .catch(() => {
+          // The percentages are decoration; the pick itself works without them.
+        });
+    };
+    load();
+    const timer = window.setInterval(load, 8000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [selectedMatchId, pickTarget.innings, pickTarget.over, predictions.length]);
+
+  // The mobile bar only appears once the full prediction strip has scrolled out of view.
+  useEffect(() => {
+    const el = predictStripRef.current;
+    if (!el || route.page !== 'matches') {
+      setStripVisible(false);
+      return undefined;
+    }
+    const observer = new IntersectionObserver(([entry]) => setStripVisible(entry.isIntersecting));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [route.page]);
 
   /** Opening a tab brings its content to the top, just under the sticky header and tab bar. */
   function handleTabChange(tab: MatchTab) {
@@ -537,6 +579,23 @@ export function App() {
       compact
     />
   );
+  const predictionLocked = predictions.some(
+    (p) => p.innings === pickTarget.innings && p.over_num === pickTarget.over
+  );
+  const predictFeatured = (
+    <PredictionPanel
+      scorecard={scorecard}
+      format={match?.format}
+      recentOvers={derivedStats.overProgression}
+      user={user}
+      predictions={predictions}
+      onPredict={handlePredict}
+      onRequireAuth={() => setAuthModalOpen(true)}
+      fanShare={fanShare}
+      compact
+      featured
+    />
+  );
   const chatPreview = (
     <ChatPreview messages={chatMessages} onOpen={() => go(matchPath(selectedMatchId, 'chat'))} />
   );
@@ -643,6 +702,10 @@ export function App() {
               <p className="kb-eyebrow mb-4">{today}</p>
               {scoreboard}
 
+              <div ref={predictStripRef} className="mt-6">
+                {predictFeatured}
+              </div>
+
               <div className={`${columns} mt-8`}>
                 <MatchCommentary
                   balls={balls}
@@ -652,7 +715,6 @@ export function App() {
                   onViewAll={openTab('commentary')}
                 />
                 <div className="space-y-5">
-                  {predictCard}
                   <LeaderboardTable
                     entries={leaderboard}
                     currentUser={user}
@@ -841,6 +903,16 @@ export function App() {
       <LiveStatusBar scorecard={scorecard} battingTeam={battingTeam} maxOvers={5} />
 
       <AskMatch match={match} scorecard={scorecard} onAsk={handleAsk} />
+
+      {route.page === 'matches' && (
+
+        <PredictionDock over={pickTarget.over} locked={predictionLocked} stripVisible={stripVisible}>
+
+          {predictFeatured}
+
+        </PredictionDock>
+
+      )}
 
       <BottomNavigation active={activeNav} onChange={(key) => go(navPath(key))} />
 

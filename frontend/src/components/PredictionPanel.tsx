@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Check, Lock } from 'lucide-react';
-import type { Bucket, MatchFormat, Prediction, Scorecard, User } from '../types';
-import { bucketLabel, bucketsFor, runsToBucket } from '../utils/formats';
+import type { Bucket, MatchFormat, PickDistribution, Prediction, Scorecard, User } from '../types';
+import { bucketLabel, bucketsFor, nextPredictionOver, runsToBucket } from '../utils/formats';
 import type { OverProgressionItem } from '../utils/matchStats';
 
 interface PredictionPanelProps {
@@ -13,6 +13,10 @@ interface PredictionPanelProps {
   onPredict: (innings: number, over: number, bucket: Bucket) => Promise<void>;
   onRequireAuth: () => void;
   compact?: boolean;
+  /** Home-page variant: the highlighted call to action, with fan percentages on each range. */
+  featured?: boolean;
+  /** How fans have split for the over being predicted; null until loaded. */
+  fanShare?: PickDistribution | null;
 }
 
 /** Lets a signed-in fan predict the runs bucket for an upcoming over. */
@@ -25,17 +29,20 @@ export function PredictionPanel({
   onPredict,
   onRequireAuth,
   compact = false,
+  featured = false,
+  fanShare = null,
 }: PredictionPanelProps) {
   const [selectedBucket, setSelectedBucket] = useState<Bucket | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [justSubmitted, setJustSubmitted] = useState(false);
 
-  const innings = scorecard?.innings ?? 1;
-  const hasCurrentOverStarted = (scorecard?.thisOver.length ?? 0) > 0;
-  const targetOver = hasCurrentOverStarted
-    ? (scorecard?.currentOver ?? 1) + 1
-    : scorecard?.currentOver ?? 1;
+  const { innings, over: targetOver } = nextPredictionOver(scorecard);
+  const fansOnThisOver = fanShare && fanShare.innings === innings && fanShare.over === targetOver ? fanShare : null;
+  const fanPercent = (bucket: string) =>
+    fansOnThisOver && fansOnThisOver.total > 0
+      ? Math.round(((fansOnThisOver.counts[bucket] ?? 0) / fansOnThisOver.total) * 100)
+      : 0;
 
   const existingPrediction = predictions.find(
     (p) => p.innings === innings && p.over_num === targetOver
@@ -76,7 +83,7 @@ export function PredictionPanel({
     <div className="space-y-4">
       <section
         aria-label="Over Prediction"
-        className="glass-panel relative overflow-hidden p-5"
+        className={`glass-panel relative overflow-hidden p-5 ${featured ? 'kb-predict-featured' : ''}`}
       >
         <div className="flex items-center justify-between">
           <span className="kb-eyebrow">
@@ -96,9 +103,18 @@ export function PredictionPanel({
         </div>
 
         <h2 className="mt-3 text-balance text-[22px] font-medium leading-[1.1] tracking-[-0.03em] text-[var(--kb-text)]">
-          How many runs will over {targetOver} produce?
+          {featured ? `Predict over ${targetOver}` : `How many runs will over ${targetOver} produce?`}
         </h2>
-        <p className="mt-1 text-xs text-[var(--kb-muted)]">10 pts for the exact range, 3 pts for the next one over.</p>
+        <p className="mt-1 text-xs text-[var(--kb-muted)]">
+          {featured ? `How many runs will it produce? ` : ''}10 pts for the exact range, 3 pts for the next one over. Locks when its first ball is bowled.
+        </p>
+        {fansOnThisOver && (
+          <p className="mt-1 text-xs font-semibold text-[var(--kb-text-2)]" aria-live="polite">
+            {fansOnThisOver.total === 0
+              ? 'No picks yet: be the first.'
+              : `${fansOnThisOver.total} ${fansOnThisOver.total === 1 ? 'fan has' : 'fans have'} picked this over.`}
+          </p>
+        )}
 
         {error && (
           <div
@@ -109,11 +125,22 @@ export function PredictionPanel({
           </div>
         )}
 
-        <div className="mt-4 space-y-2" role="radiogroup" aria-label="Select run range">
+        <div
+          className={featured ? 'mt-4 grid grid-cols-3 gap-2' : 'mt-4 space-y-2'}
+          role="radiogroup"
+          aria-label="Select run range"
+        >
           {buckets.map((b) => {
             const isLockedChoice = existingPrediction?.bucket === b.value;
             const isSelected = isLockedChoice || (!existingPrediction && selectedBucket === b.value);
-            const share = formShare[b.value];
+            const share = fansOnThisOver ? fanPercent(b.value) : formShare[b.value];
+            const shareLabel = fansOnThisOver
+              ? fansOnThisOver.total > 0
+                ? `${share}% of fans`
+                : ''
+              : lastThree.length > 0
+                ? `${share}% of recent`
+                : '';
 
             return (
               <button
@@ -127,7 +154,7 @@ export function PredictionPanel({
                   setJustSubmitted(false);
                   setSelectedBucket(b.value);
                 }}
-                className={`kb-poll-option flex min-h-[54px] w-full items-center justify-between gap-3 px-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-[var(--kb-text)] disabled:cursor-default ${
+                className={`kb-poll-option flex w-full ${featured ? 'min-h-[88px] flex-col items-start justify-center gap-1 px-3' : 'min-h-[54px] items-center justify-between gap-3 px-4'} text-left transition-colors focus-visible:outline-2 focus-visible:outline-[var(--kb-text)] disabled:cursor-default ${
                   isSelected
                     ? 'border-[var(--kb-green)] ring-1 ring-[var(--kb-green)]'
                     : 'hover:border-[var(--kb-text-2)]'
@@ -142,7 +169,7 @@ export function PredictionPanel({
                   <span className="font-score text-3xl text-[var(--kb-text)]">{b.label}</span>
                 </span>
                 <span className="font-display tabular-score text-xs font-semibold text-[var(--kb-muted)]">
-                  {lastThree.length > 0 ? `${share}% of recent` : ''}
+                  {shareLabel}
                   {isSelected && <Check className="animate-lock-pop ml-2 inline h-4 w-4 text-[var(--kb-green)]" aria-hidden="true" />}
                 </span>
               </button>
