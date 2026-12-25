@@ -163,14 +163,14 @@ export function AskMatch({ match, scorecard, onAsk }: AskMatchProps) {
         aria-label="Chat with Umpire AI"
         aria-haspopup="dialog"
         aria-expanded={open}
-        className={`kb-umpire-launcher fixed bottom-[88px] right-4 z-40 lg:bottom-5 lg:right-5 ${
+        className={`kb-umpire-launcher fixed bottom-[calc(80px+76px+env(safe-area-inset-bottom))] right-3 z-40 lg:bottom-[96px] lg:right-5 ${
           open ? 'pointer-events-none scale-75 opacity-0' : ''
         }`}
       >
         <span className="kb-umpire-mark" aria-hidden="true">
           <MessageSquareText className="h-[18px] w-[18px]" />
         </span>
-        <span className="hidden sm:inline">Ask Umpire AI</span>
+        <span className="sr-only">Ask Umpire AI</span>
       </button>
 
       {open && (

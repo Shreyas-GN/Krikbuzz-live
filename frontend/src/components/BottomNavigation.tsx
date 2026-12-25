@@ -1,36 +1,52 @@
-import { Activity, Globe, Home, ListChecks, Newspaper, Trophy } from 'lucide-react';
+import { Activity, Globe, Home, Newspaper, Table2, Trophy, Users } from 'lucide-react';
 
-export type NavSection = 'matches' | 'match' | 'series' | 'leaderboard' | 'real' | 'news' | 'archives' | 'admin';
+export type NavSection =
+  | 'matches'
+  | 'match'
+  | 'series'
+  | 'teams'
+  | 'team'
+  | 'player'
+  | 'leaderboard'
+  | 'real'
+  | 'news'
+  | 'archives'
+  | 'admin';
 
 interface NavProps {
   active: NavSection;
   onChange: (section: NavSection) => void;
 }
 
-/** Single source of truth for the primary sections, shared by the mobile and desktop navs. */
-export const NAV_ITEMS: Array<{ key: NavSection; label: string; Icon: typeof Activity }> = [
-  { key: 'matches', label: 'Home', Icon: Home },
-  { key: 'match', label: 'Live', Icon: Activity },
-  { key: 'news', label: 'News', Icon: Newspaper },
-  { key: 'series', label: 'Series', Icon: ListChecks },
-  { key: 'real', label: 'Real', Icon: Globe },
-  { key: 'leaderboard', label: 'Ranks', Icon: Trophy },
+/** Single source of truth for the primary sections. `mobile` items also appear in the bottom tab bar. */
+export const NAV_ITEMS: Array<{ key: NavSection; label: string; Icon: typeof Activity; mobile: boolean }> = [
+  { key: 'matches', label: 'Home', Icon: Home, mobile: true },
+  { key: 'match', label: 'Live', Icon: Activity, mobile: true },
+  { key: 'series', label: 'Standings', Icon: Table2, mobile: true },
+  { key: 'teams', label: 'Teams', Icon: Users, mobile: true },
+  { key: 'news', label: 'News', Icon: Newspaper, mobile: true },
+  { key: 'real', label: 'Real', Icon: Globe, mobile: false },
+  { key: 'leaderboard', label: 'Ranks', Icon: Trophy, mobile: false },
 ];
 
-/**
- * Mobile floating dock. The active tab grows into a labelled capsule (flex-grow
- * animates the change); inactive tabs collapse to icons and keep their name
- * through aria-label. The Live icon carries a pulse dot.
- */
+/** Team and player pages belong to the Teams tab. */
+const SECTION_OF: Partial<Record<NavSection, NavSection>> = { team: 'teams', player: 'teams', archives: 'matches' };
+export const sectionFor = (page: NavSection): NavSection => SECTION_OF[page] ?? page;
+
+/** Mobile tab bar: floating glass capsule, icon over label, a pill slides to the active tab; Live carries a pulse dot. */
 export function BottomNavigation({ active, onChange }: NavProps) {
+  const current = sectionFor(active);
+  const items = NAV_ITEMS.filter((i) => i.mobile);
+  const index = items.findIndex((i) => i.key === current);
   return (
     <nav
       aria-label="Primary mobile navigation"
-      className="kb-dock fixed bottom-3 left-1/2 z-40 flex w-[min(360px,calc(100%-24px))] -translate-x-1/2 gap-1 p-1.5 lg:hidden"
-      style={{ marginBottom: 'env(safe-area-inset-bottom)' }}
+      className="kb-dock inset-x-3 bottom-[calc(10px+env(safe-area-inset-bottom))] z-40 flex lg:hidden"
+      style={{ ['--i' as string]: Math.max(index, 0), ['--n' as string]: items.length }}
     >
-      {NAV_ITEMS.map(({ key, label, Icon }) => {
-        const isActive = active === key;
+      {index >= 0 && <span className="kb-dock-pill" aria-hidden="true" />}
+      {items.map(({ key, label, Icon }) => {
+        const isActive = current === key;
         return (
           <button
             key={key}
@@ -42,9 +58,11 @@ export function BottomNavigation({ active, onChange }: NavProps) {
           >
             <span className="relative inline-flex">
               <Icon className="h-5 w-5" aria-hidden="true" />
-              {key === 'match' && !isActive && <span className="kb-live-dot absolute -right-1 -top-0.5 h-2 w-2 rounded-full bg-[var(--kb-red)]" />}
+              {key === 'match' && !isActive && (
+                <span className="kb-live-dot absolute -right-1 -top-0.5 h-2 w-2 rounded-full bg-[var(--kb-red)]" />
+              )}
             </span>
-            <span className="kb-dock-label" aria-hidden="true">{label}</span>
+            <span className="kb-dock-label">{label}</span>
           </button>
         );
       })}

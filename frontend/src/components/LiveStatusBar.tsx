@@ -3,6 +3,8 @@ import type { Scorecard } from '../types';
 import { bucketLabel } from '../utils/formats';
 
 interface LiveStatusBarProps {
+  /** Only while a match is live on a page that shows it. */
+  visible: boolean;
   scorecard: Scorecard | null;
   battingTeam: string;
   maxOvers: number;
@@ -15,6 +17,7 @@ interface LiveStatusBarProps {
 
 /** Fixed "where are we" bar: current over, balls left, innings progress and the always-there predict button. */
 export function LiveStatusBar({
+  visible,
   scorecard,
   battingTeam,
   maxOvers,
@@ -22,7 +25,7 @@ export function LiveStatusBar({
   lockedBucket,
   onPredict,
 }: LiveStatusBarProps) {
-  if (!scorecard) return null;
+  if (!scorecard || !visible) return null;
   const maxBalls = maxOvers * 6;
   const left = Math.max(0, maxBalls - scorecard.legalBalls);
   const pct = Math.min(100, Math.round((scorecard.legalBalls / maxBalls) * 100));
@@ -33,24 +36,25 @@ export function LiveStatusBar({
     <div
       role="region"
       aria-label="Innings progress"
-      className="kb-status pointer-events-none fixed left-1/2 z-30 flex w-[min(560px,calc(100%-24px))] -translate-x-1/2 items-center gap-3 py-3 pl-5 pr-3 bottom-[88px] lg:bottom-5"
+      className="kb-status fixed inset-x-3 bottom-[calc(80px+env(safe-area-inset-bottom))] z-30 lg:inset-x-auto lg:bottom-4 lg:left-1/2 lg:w-[min(1076px,calc(100%-3rem))] lg:-translate-x-1/2"
     >
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-[15px] font-bold">
-          Over {over} · {inOver} {inOver === 1 ? 'ball' : 'balls'}
-        </p>
-        <p className="truncate text-[13px] font-semibold text-[var(--kb-muted)]">
-          {battingTeam} batting · {left} {left === 1 ? 'ball' : 'balls'} left
-        </p>
-        <div className="kb-prog mt-2">
-          <i style={{ width: `${pct}%` }} />
+      <div className="flex items-center gap-3 px-4 py-2.5">
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-[14px] font-semibold">
+            Over {over} · {inOver} {inOver === 1 ? 'ball' : 'balls'} · {battingTeam} batting
+          </p>
+          <p className="truncate text-[12px] text-[var(--kb-muted)]">
+            {left} {left === 1 ? 'ball' : 'balls'} left in the innings
+          </p>
+          <div className="kb-prog mt-1.5">
+            <i style={{ width: `${pct}%` }} />
+          </div>
         </div>
-      </div>
       <button
         type="button"
         onClick={onPredict}
         data-locked={lockedBucket !== null}
-        className="kb-predict-bar pointer-events-auto flex min-h-[48px] shrink-0 items-center gap-2 rounded-full px-4 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--kb-text)]"
+        className="kb-predict-bar flex min-h-[44px] shrink-0 items-center gap-2 rounded-full px-4 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--kb-text)]"
       >
         {lockedBucket !== null ? (
           <>
@@ -66,6 +70,7 @@ export function LiveStatusBar({
           </>
         )}
       </button>
+      </div>
     </div>
   );
 }

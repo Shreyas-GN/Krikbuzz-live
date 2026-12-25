@@ -1,12 +1,14 @@
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import type { MatchTab } from '../utils/useRoute';
+import { useSlider } from '../utils/useSlider';
 
 const TABS: Array<{ key: MatchTab; label: string }> = [
-  { key: 'overview', label: 'Overview' },
+  { key: 'overview', label: 'Summary' },
   { key: 'commentary', label: 'Play-by-Play' },
-  { key: 'scorecard', label: 'Scorecard' },
-  { key: 'statistics', label: 'Statistics' },
+  { key: 'scorecard', label: 'Box Score' },
+  { key: 'squads', label: 'Squads' },
   { key: 'overs', label: 'Overs' },
+  { key: 'statistics', label: 'Stats' },
   { key: 'predict', label: 'Predict' },
   { key: 'leaderboard', label: 'Ranks' },
   { key: 'chat', label: 'Fan wire' },
@@ -19,7 +21,7 @@ interface MatchTabBarProps {
 
 /** Centred text tabs with a sliding underline; scrolls sideways on small screens. */
 export function MatchTabBar({ active, onChange }: MatchTabBarProps) {
-  const listRef = useRef<HTMLDivElement>(null);
+  const listRef = useSlider<HTMLDivElement>(active);
 
   useEffect(() => {
     listRef.current
@@ -28,13 +30,14 @@ export function MatchTabBar({ active, onChange }: MatchTabBarProps) {
   }, [active]);
 
   return (
-    <div className="sticky top-14 z-20 -mx-3.5 border-b border-[var(--kb-border-soft)] bg-[color-mix(in_srgb,var(--kb-bg)_80%,transparent)] px-3.5 backdrop-blur-xl sm:-mx-6 sm:px-6">
+    <div className="kb-tabbar sticky top-[76px] z-20 rounded-2xl px-4 shadow-[inset_0_0_0_1px_var(--kb-card-ring)] sm:px-5">
       <div
         ref={listRef}
         role="tablist"
         aria-label="Match sections"
-        className="kb-no-scrollbar mx-auto flex max-w-[1100px] gap-7 overflow-x-auto sm:justify-center"
+        className="kb-slide kb-no-scrollbar mx-auto flex max-w-[1100px] gap-6 overflow-x-auto"
       >
+        <span className="kb-slider" aria-hidden="true" />
         {TABS.map(({ key, label }) => (
           <button
             key={key}

@@ -1,5 +1,6 @@
 import type { MatchInfo } from '../types';
-import { MAX_OVERS } from './LiveScoreboard';
+import { oversOf, resultLine, shortResult, stateOf, whenLabel, winnerOf, type MatchState } from '../utils/matchMeta';
+import { teamBrand } from '../utils/teams';
 import { TeamMark } from './TeamMark';
 
 interface ScoresStripProps {
@@ -8,53 +9,49 @@ interface ScoresStripProps {
   onOpen: (matchId: string) => void;
 }
 
-type MatchState = 'live' | 'final' | 'next';
+/** The strip is a glance, not an index: the live match, what is next and the latest results. */
+const UPCOMING_SHOWN = 2;
+const RESULTS_SHOWN = 6;
 
-/** Reduces a match to the three states the strip cares about. */
-function statusOf(m: MatchInfo): MatchState {
-  if (m.status === 'completed') return 'final';
-  if (m.status === 'upcoming') return 'next';
-  return 'live';
-}
-
-const STATE_LABEL: Record<MatchState, string> = { live: 'Live', final: 'Final', next: 'Next' };
-const MAX_BALLS = MAX_OVERS * 6;
-
-/** What the second team row says: waiting to bat, or the target being chased. */
-function chaserNote(m: MatchInfo): string {
-  return m.scorecard.innings === 2 && m.target ? `Target ${m.target}` : 'to bat';
-}
-
-/** One line under the scores: who is batting and at what rate, or what the chase needs. */
-function footerOf(m: MatchInfo, state: MatchState, batting: string): string {
-  if (state === 'next') return `${m.format ?? 'T20'} · starts soon`;
-  if (state === 'final') return 'Full time';
-  const { runs, legalBalls, runRate, innings } = m.scorecard;
-  if (innings === 2 && m.target) {
-    const need = Math.max(0, m.target - runs);
-    const left = Math.max(0, MAX_BALLS - legalBalls);
-    return `${batting} need ${need} off ${left}`;
+/** Score shown on a team's row: live runs for the side batting, stored final scores once finished. */
+function scoreFor(m: MatchInfo, side: 'a' | 'b', state: MatchState): string {
+  if (state === 'next') return '';
+  if (state === 'final') {
+    const stored = side === 'a' ? m.score_a : m.score_b;
+    if (stored) return stored.replace(/\s*\(.*\)$/, '');
   }
-  return `${batting} batting · CRR ${runRate.toFixed(1)}`;
+  const innings = m.scorecard.innings;
+  if (side === 'a') return innings === 1 ? `${m.scorecard.runs}/${m.scorecard.wickets}` : m.target ? String(m.target - 1) : '';
+  return innings === 2 ? `${m.scorecard.runs}/${m.scorecard.wickets}` : '';
 }
 
-/** Horizontal strip of every fixture: compact two-row score, status footer, always one tap from any page. */
+/** One quiet line under the scores. */
+function footerOf(m: MatchInfo, state: MatchState): string {
+  if (state === 'next') return m.scheduled_at ? whenLabel(m.scheduled_at) : 'Starts soon';
+  if (state === 'final') return shortResult(resultLine(m) || m.result_text);
+  if (state === 'break') return 'Innings break';
+  const { runs, legalBalls, innings, overs } = m.scorecard;
+  if (innings === 2 && m.target) {
+    return `Need ${Math.max(0, m.target - runs)} off ${Math.max(0, oversOf(m) * 6 - legalBalls)}`;
+  }
+  return `${overs} ov`;
+}
+
 export function ScoresStrip({ matches, activeId, onOpen }: ScoresStripProps) {
   if (matches.length === 0) return null;
-  const ordered = [...matches].sort((a, b) => {
-    const rank = { live: 0, next: 1, final: 2 };
-    return rank[statusOf(a)] - rank[statusOf(b)];
-  });
+  const live = matches.filter((m) => ['live', 'break'].includes(stateOf(m)));
+  const next = matches.filter((m) => stateOf(m) === 'next').slice(0, UPCOMING_SHOWN);
+  // The list is newest first, so the first completed entries are the latest results.
+  const done = matches.filter((m) => stateOf(m) === 'final').slice(0, RESULTS_SHOWN);
+  const shown = [...live, ...next, ...done];
 
   return (
-    <nav aria-label="All matches" className="kb-strip">
-      <div className="kb-no-scrollbar mx-auto flex max-w-[1320px] snap-x snap-proximity overflow-x-auto pr-2">
-        {ordered.map((m) => {
-          const state = statusOf(m);
-          const batting = m.scorecard.innings === 2 ? m.team_b : m.team_a;
-          const progress = Math.min(100, (m.scorecard.legalBalls / MAX_BALLS) * 100);
-          const footer = footerOf(m, state, batting);
-
+    <nav aria-label="Matches" className="kb-strip">
+      <div className="kb-no-scrollbar mx-auto flex max-w-[1100px] snap-x snap-proximity overflow-x-auto pb-1 pr-3 sm:px-3">
+        {shown.map((m) => {
+          const state = stateOf(m);
+          const winner = state === 'final' ? winnerOf(m) : null;
+          const footer = footerOf(m, state);
           return (
             <button
               key={m.id}
@@ -62,58 +59,32 @@ export function ScoresStrip({ matches, activeId, onOpen }: ScoresStripProps) {
               data-active={m.id === activeId}
               onClick={() => onOpen(m.id)}
               className="kb-strip-tile shrink-0 snap-start"
-              aria-label={`${m.team_a} versus ${m.team_b}, ${STATE_LABEL[state].toLowerCase()}. ${footer}`}
+              aria-label={`${teamBrand(m.team_a).name} versus ${teamBrand(m.team_b).name}. ${footer}`}
             >
-              <span className="flex items-center justify-between gap-3 text-[11px] font-semibold uppercase tracking-wide">
-                <span className="flex items-center gap-1.5">
-                  {state === 'live' && (
-                    <span className="kb-live-dot h-1.5 w-1.5 rounded-full bg-[var(--kb-red)]" aria-hidden="true" />
-                  )}
-                  <span className={state === 'live' ? 'text-[var(--kb-red)]' : 'text-[var(--kb-muted)]'}>
-                    {STATE_LABEL[state]}
-                  </span>
-                </span>
-                <span className="tabular-score font-medium normal-case text-[var(--kb-muted)]">
-                  {state === 'live' ? `${m.scorecard.overs} ov` : state === 'next' ? (m.format ?? 'T20') : ''}
-                </span>
-              </span>
-
-              {[m.team_a, m.team_b].map((team) => {
-                const isBatting = state !== 'next' && team === batting;
+              {(['a', 'b'] as const).map((side) => {
+                const code = side === 'a' ? m.team_a : m.team_b;
+                const lost = winner !== null && winner !== side;
                 return (
-                  <span key={team} className="mt-1.5 flex items-center justify-between gap-3">
+                  <span key={side} className="flex items-center justify-between gap-3 py-[3px]">
                     <span className="flex items-center gap-2">
-                      <TeamMark code={team} size="xs" />
-                      <span
-                        className={`text-[14px] ${
-                          isBatting ? 'font-bold text-[var(--kb-text)]' : 'font-medium text-[var(--kb-muted)]'
-                        }`}
-                      >
-                        {team}
+                      <TeamMark code={code} size="xs" />
+                      <span className={`text-[13px] ${lost ? 'font-medium text-[var(--kb-muted)]' : 'font-semibold'}`}>
+                        {teamBrand(code).short}
+                        {teamBrand(code).women && <span className="ml-0.5 text-[10px] text-[var(--kb-muted)]">W</span>}
                       </span>
                     </span>
-                    {isBatting ? (
-                      <span className="font-score tabular-score text-[22px] leading-none text-[var(--kb-text)]">
-                        {m.scorecard.runs}
-                        <span className="text-[13px] text-[var(--kb-muted)]">/{m.scorecard.wickets}</span>
-                      </span>
-                    ) : (
-                      <span className="tabular-score text-[11px] font-medium text-[var(--kb-muted)]">
-                        {state === 'next' ? '' : chaserNote(m)}
-                      </span>
-                    )}
+                    <span className={`tabular-score text-[14px] ${lost ? 'text-[var(--kb-muted)]' : 'font-bold'}`}>
+                      {scoreFor(m, side, state)}
+                    </span>
                   </span>
                 );
               })}
-
-              <span className="mt-2 block border-t border-[var(--kb-border-soft)] pt-1.5 text-[11px] text-[var(--kb-text-2)]">
-                {footer}
+              <span className="mt-1.5 flex items-center gap-1.5 text-[11px] text-[var(--kb-muted)]">
+                {state === 'live' && (
+                  <span className="kb-live-dot h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--kb-red)]" aria-hidden="true" />
+                )}
+                <span className={`truncate ${state === 'live' ? 'font-semibold text-[var(--kb-text)]' : ''}`}>{footer}</span>
               </span>
-              {state === 'live' && (
-                <span className="kb-strip-progress" aria-hidden="true">
-                  <span style={{ width: `${progress}%` }} />
-                </span>
-              )}
             </button>
           );
         })}

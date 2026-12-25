@@ -16,8 +16,9 @@ import { TeamMark } from './TeamMark';
 import { CurrentOverTracker } from './CurrentOverTracker';
 import { LastBallStrip } from './LastBallStrip';
 import { MomentumSparkline } from './MomentumSparkline';
-import { RollingNumber } from './RollingNumber';
 import { WinProbability } from './WinProbability';
+import { formatLabel, maxBallsOf, oversOf, resultLine, stateOf, whenLabel, winnerOf } from '../utils/matchMeta';
+import { teamBrand } from '../utils/teams';
 
 interface LiveScoreboardProps {
   match: MatchInfo | null;
@@ -38,7 +39,11 @@ interface LiveScoreboardProps {
   onToggleSound: () => void;
 }
 
-export const MAX_OVERS = 5;
+/** "176/6 (19.4)" -> { main: "176/6", sub: "19.4" }. */
+function splitScore(text: string | null | undefined): { main: string; sub: string } {
+  const m = text?.match(/^(\S+)\s*\(([^)]+)\)$/);
+  return m ? { main: m[1], sub: m[2] } : { main: text ?? '', sub: '' };
+}
 
 /** Hero scoreboard: score, overs, run rates, target and the batting side's momentum. */
 export function LiveScoreboard({
@@ -65,12 +70,13 @@ export function LiveScoreboard({
   const bowlingTeam = scorecard?.innings === 2 ? match?.team_a ?? 'IND' : match?.team_b ?? 'AUS';
   const strikerName = scorecard?.currentBatter;
 
-  const maxBalls = MAX_OVERS * 6;
+  const maxBalls = maxBallsOf(match);
   const legalBalls = scorecard?.legalBalls ?? 0;
   const ballsRemaining = Math.max(0, maxBalls - legalBalls);
 
   const isCompleted = match?.status === 'completed';
   const isUpcoming = match?.status === 'upcoming';
+  const isBreak = match?.status === 'innings_break';
 
   const runsNeeded =
     !isCompleted && match?.target && scorecard?.innings === 2 ? Math.max(0, match.target - scorecard.runs) : null;
@@ -95,13 +101,11 @@ export function LiveScoreboard({
   }
 
   const stale = connection === 'stale' || connection === 'offline';
-  const sideLabel = isCompleted ? 'Final' : isUpcoming ? 'Upcoming' : `Innings ${scorecard?.innings ?? 1}`;
   const iconBtn = 'kb-icon-btn !h-9 !w-9';
-  const hasTarget = Boolean(match?.target && scorecard?.innings === 2);
 
   return (
     <section aria-label="Live Match Stage">
-      <div className="kb-lead" data-flash={flash?.kind}>
+      <div className="kb-lead" data-flash={flash?.kind} style={{ ['--team' as string]: teamBrand(battingTeam).color }}>
         {flash && (
           <div
             role="status"
@@ -126,8 +130,16 @@ export function LiveScoreboard({
         <div className="kb-lead-body relative z-10">
           <div className="flex items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-3">
-              <ConnectionStatus status={connection} staleSince={staleSince} />
-              <span className="kb-eyebrow truncate">{match?.title ?? 'T20 Match'}</span>
+              {isCompleted ? (
+                <span className="kb-pill">Final</span>
+              ) : isUpcoming ? (
+                <span className="kb-pill">Upcoming</span>
+              ) : (
+                <ConnectionStatus status={connection} staleSince={staleSince} />
+              )}
+              <span className="kb-eyebrow truncate">
+                {match ? [match.match_no ? `Match ${match.match_no}` : null, formatLabel(match), match.venue].filter(Boolean).join(' · ') : 'Match'}
+              </span>
             </div>
             <div className="flex items-center gap-1.5">
               <button type="button" onClick={() => void handleCopyScore()} aria-label="Share live score" className={iconBtn}>
@@ -158,35 +170,60 @@ export function LiveScoreboard({
             {battingTeam} vs {bowlingTeam} live cricket score
           </h1>
 
-          <div className={`mt-5 grid grid-cols-[1fr_auto_1fr] items-center gap-2 sm:gap-6 ${stale ? 'opacity-60' : ''}`}>
-            <div className="flex items-center justify-end gap-3 sm:gap-5">
-              <TeamMark code={battingTeam} size="lg" active={!isUpcoming && !isCompleted} />
-              <div className="flex items-baseline">
-                <RollingNumber value={String(scorecard?.runs ?? 0)} className="font-score text-[64px] sm:text-[104px]" />
-                <span className="font-score pl-1 text-3xl text-[var(--kb-muted)] sm:text-5xl">/{scorecard?.wickets ?? 0}</span>
-              </div>
-            </div>
-
-            <div className="px-1 text-center sm:px-4">
-              <p className="text-sm font-bold">
-                <RollingNumber value={scorecard?.overs ?? '0.0'} className="font-display text-sm font-bold" /> OV
-              </p>
-              <p className="mt-0.5 text-xs font-semibold text-[var(--kb-muted)]">
-                {runsNeeded !== null ? `Need ${runsNeeded} from ${ballsRemaining}` : sideLabel}
-              </p>
-            </div>
-
-            <div className="flex items-center gap-3 sm:gap-5">
-              <div className="font-score text-[64px] text-[var(--kb-muted)] opacity-70 sm:text-[104px]">
-                {hasTarget ? match?.target : '–'}
-              </div>
-              <TeamMark code={bowlingTeam} size="lg" />
-            </div>
+          <div className={`mt-5 ${stale ? 'opacity-60' : ''}`}>
+            {(['a', 'b'] as const).map((side) => {
+              if (!match) return null;
+              const code = side === 'a' ? match.team_a : match.team_b;
+              const brand = teamBrand(code);
+              const inn = scorecard?.innings ?? 1;
+              const batsNow = !isCompleted && !isUpcoming && ((side === 'a' && inn === 1) || (side === 'b' && inn === 2));
+              const liveText = scorecard ? `${scorecard.runs}/${scorecard.wickets}` : '0/0';
+              let line = { main: '', sub: '' };
+              if (isCompleted && match.score_a && match.score_b) line = splitScore(side === 'a' ? match.score_a : match.score_b);
+              else if (batsNow) line = { main: liveText, sub: scorecard?.overs ?? '' };
+              else if (!isUpcoming && side === 'a') line = { main: inningsSummary?.score ?? (match.target ? String(match.target - 1) : ''), sub: inningsSummary?.overs ?? '' };
+              else if (!isUpcoming && side === 'b' && inn === 1) line = { main: '', sub: 'Yet to bat' };
+              else if (isCompleted) line = { main: side === 'a' && match.target ? String(match.target - 1) : liveText, sub: '' };
+              const winner = isCompleted ? winnerOf(match) : null;
+              const dim = isCompleted ? winner !== null && winner !== side : !batsNow && !isUpcoming;
+              return (
+                <div key={side} className="flex items-center justify-between gap-3 py-2.5">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <TeamMark code={code} size="sm" />
+                    <span className={`truncate text-[17px] sm:text-xl ${batsNow ? 'font-bold' : 'font-semibold'} ${dim ? 'text-[var(--kb-muted)]' : ''}`}>{brand.name}</span>
+                    {batsNow && <span className="kb-pill hidden shrink-0 sm:inline-flex">Batting</span>}
+                  </div>
+                  <div className={`flex shrink-0 items-baseline gap-2 ${dim ? 'text-[var(--kb-muted)]' : ''}`}>
+                    {batsNow && scorecard ? (
+                      <span className="flex items-baseline">
+                        <span key={scorecard.runs} className="font-score animate-score-settle text-[34px] sm:text-[56px]">{scorecard.runs}</span>
+                        <span className="font-score text-[22px] opacity-70 sm:text-[34px]">/{scorecard.wickets}</span>
+                      </span>
+                    ) : (
+                      <span className="font-score text-[34px] sm:text-[56px]">{line.main}</span>
+                    )}
+                    {line.sub && <span className="tabular-score min-w-[2.6rem] text-right text-[12px] sm:min-w-[3.2rem] sm:text-sm text-[var(--kb-muted)]">{line.sub}{/^\d/.test(line.sub) ? ' ov' : ''}</span>}
+                  </div>
+                </div>
+              );
+            })}
           </div>
 
-          {chaseProgressPct !== null && (
+          <p className="mt-3 text-[15px] font-semibold" aria-live="polite">
+            {isCompleted
+              ? resultLine(match!) || inningsSummary?.highlights?.[0] || 'Match complete'
+              : isUpcoming
+                ? `Starts ${match?.scheduled_at ? whenLabel(match.scheduled_at) : 'shortly'}`
+                : isBreak
+                  ? `Innings break · ${teamBrand(match?.team_b ?? '').name} need ${match?.target ?? '–'} to win`
+                  : runsNeeded !== null
+                    ? `${teamBrand(match?.team_b ?? '').name} need ${runsNeeded} from ${ballsRemaining} ${ballsRemaining === 1 ? 'ball' : 'balls'}`
+                    : `${oversOf(match)}-over match · first innings`}
+          </p>
+
+          {chaseProgressPct !== null && !isCompleted && (
             <div
-              className="kb-rule-track mx-auto mt-4 max-w-xl"
+              className="kb-rule-track mt-3"
               role="progressbar"
               aria-label="Chase progress"
               aria-valuemin={0}
@@ -197,32 +234,23 @@ export function LiveScoreboard({
             </div>
           )}
 
-          <dl className="mx-auto mt-4 flex max-w-xl justify-center gap-x-8 text-center">
-            {[
-              { label: 'Run rate', value: scorecard ? scorecard.runRate.toFixed(2) : '0.00' },
-              { label: 'Required', value: requiredRunRate ?? '—' },
-              { label: 'Partnership', value: partnership ? `${partnership.runs} (${partnership.balls})` : '—' },
-            ].map((x) => (
-              <div key={x.label}>
-                <dd className="font-display text-base font-bold tabular-score">{x.value}</dd>
-                <dt className="kb-eyebrow mt-0.5">{x.label}</dt>
-              </div>
-            ))}
-          </dl>
+          {!isCompleted && !isUpcoming && (
+            <dl className="mt-4 flex gap-x-8">
+              {[
+                { label: 'Run rate', value: scorecard ? scorecard.runRate.toFixed(2) : '0.00' },
+                { label: 'Required', value: requiredRunRate ?? '—' },
+                { label: 'Partnership', value: partnership ? `${partnership.runs} (${partnership.balls})` : '—' },
+              ].map((x) => (
+                <div key={x.label}>
+                  <dd className="font-display text-base font-bold tabular-score">{x.value}</dd>
+                  <dt className="kb-eyebrow mt-0.5">{x.label}</dt>
+                </div>
+              ))}
+            </dl>
+          )}
         </div>
       </div>
 
-      {isCompleted && (
-        <div className="glass-panel mt-5 px-5 py-3 text-sm font-semibold">
-          {inningsSummary?.highlights?.[0] ?? 'Match complete'}
-          <span className="kb-eyebrow ml-2">Next fixture shortly</span>
-        </div>
-      )}
-      {isUpcoming && (
-        <div className="glass-panel mt-5 px-5 py-3 text-sm text-[var(--kb-text-2)]">
-          Upcoming fixture. It starts automatically when the active match finishes.
-        </div>
-      )}
 
       <div className="mt-6 grid gap-4 lg:grid-cols-2">
         <div className="glass-panel space-y-4 p-4">
@@ -231,7 +259,7 @@ export function LiveScoreboard({
             overNum={scorecard?.thisOverNum ?? scorecard?.currentOver ?? 1}
             deliveries={scorecard?.thisOver ?? []}
           />
-          {match && scorecard && !isCompleted && !isUpcoming && <WinProbability match={match} scorecard={scorecard} maxOvers={MAX_OVERS} />}
+          {match && scorecard && !isCompleted && !isUpcoming && <WinProbability match={match} scorecard={scorecard} maxOvers={oversOf(match)} />}
           {scorecard?.momentumTrail && !isCompleted && !isUpcoming && (
             <MomentumSparkline trail={scorecard.momentumTrail} battingTeam={battingTeam} />
           )}

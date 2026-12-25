@@ -36,11 +36,15 @@ import { PredictionSheet } from './components/PredictionSheet';
 import { LeaderboardTable } from './components/LeaderboardTable';
 import { ScopedLeaderboard } from './components/ScopedLeaderboard';
 import { LiveChat } from './components/LiveChat';
-import { BottomNavigation, type NavSection } from './components/BottomNavigation';
+import { BottomNavigation, sectionFor, type NavSection } from './components/BottomNavigation';
 import { PrimaryNav } from './components/PrimaryNav';
 import { AuthModal } from './components/AuthModal';
 import { MatchesHub } from './components/MatchesHub';
-import { SeriesHub } from './components/SeriesHub';
+import { StandingsPage } from './components/StandingsPage';
+import { TeamsPage } from './components/TeamsPage';
+import { TeamPage } from './components/TeamPage';
+import { PlayerPage } from './components/PlayerPage';
+import { MatchSquads } from './components/MatchSquads';
 import { PageHeader } from './components/PageHeader';
 import { AdminPage } from './components/AdminPage';
 import { RealCricket } from './components/RealCricket';
@@ -51,7 +55,8 @@ import { ChatPreview } from './components/ChatPreview';
 import { ScoresStrip } from './components/ScoresStrip';
 import { LiveStatusBar } from './components/LiveStatusBar';
 import { useScrollProgress } from './utils/useScrollProgress';
-import { matchPath, useRoute, type MatchTab } from './utils/useRoute';
+import { oversOf } from './utils/matchMeta';
+import { matchPath, playerPath, standingsPath, teamPath, useRoute, type MatchTab } from './utils/useRoute';
 
 /** No live delivery for this long while a live match's socket is open => show the feed as paused. */
 // Must stay well above the server ball interval (default 20 s, max 30 s), or every gap reads as a stall.
@@ -73,7 +78,7 @@ function describeBallEvent(ball: Ball): { cue: BallCue; flash: EventFlash | null
 export function App() {
   const [matches, setMatches] = useState<MatchInfo[]>([]);
   const [route, go] = useRoute();
-  const [selectedMatchId, setSelectedMatchId] = useState<string>(route.page === 'match' ? route.matchId : 'demo');
+  const [selectedMatchId, setSelectedMatchId] = useState<string>(route.page === 'match' ? route.matchId : '');
   const heroRef = useRef<HTMLDivElement>(null);
   const [predictOpen, setPredictOpen] = useState(false);
   const [fanShare, setFanShare] = useState<PickDistribution | null>(null);
@@ -194,6 +199,7 @@ export function App() {
   // Fan split for the over open for predictions: refetched when the over changes, when this fan
   // locks a pick, and every few seconds so the percentages move while the over is still open.
   useEffect(() => {
+    if (!selectedMatchId || match?.status !== 'live') return;
     let cancelled = false;
     const load = () => {
       api
@@ -211,7 +217,7 @@ export function App() {
       cancelled = true;
       window.clearInterval(timer);
     };
-  }, [selectedMatchId, pickTarget.innings, pickTarget.over, predictions.length]);
+  }, [selectedMatchId, match?.status, pickTarget.innings, pickTarget.over, predictions.length]);
 
   /** Opening a tab brings its content to the top, just under the sticky header and tab bar. */
   function handleTabChange(tab: MatchTab) {
@@ -223,12 +229,23 @@ export function App() {
   }
 
   const navPath = (key: NavSection) =>
-    key === 'match' ? matchPath(selectedMatchId) : key === 'matches' ? '/' : `/${key}`;
+    key === 'match' ? (selectedMatchId ? matchPath(selectedMatchId) : '/') : key === 'matches' ? '/' : `/${key}`;
 
   useEffect(() => {
     let cancelled = false;
     async function bootstrap() {
       try {
+        if (!selectedMatchId) {
+          // Not on a match page: follow whichever match is live (there is only ever one).
+          const { matches: fetchedMatches } = await api.getMatches();
+          if (cancelled) return;
+          setMatches(fetchedMatches);
+          const target =
+            fetchedMatches.find((m) => m.status === 'live' || m.status === 'innings_break') ?? fetchedMatches[0];
+          if (target) setSelectedMatchId(target.id);
+          else setLoading(false);
+          return;
+        }
         const [{ matches: fetchedMatches }, lbRes, chatRes] = await Promise.all([
           api.getMatches(),
           api.getLeaderboard(selectedMatchId),
@@ -248,7 +265,7 @@ export function App() {
         setChatMessages(chatRes.messages);
       } catch (err) {
         const cached = loadOfflineSnapshot();
-        if (cached && !cancelled && selectedMatchId === 'demo') {
+        if (cached && !cancelled && (selectedMatchId === 'demo' || !selectedMatchId)) {
           setMatch(cached.match);
           setScorecard(cached.scorecard);
           setBalls(cached.balls);
@@ -267,8 +284,29 @@ export function App() {
     };
   }, [selectedMatchId]);
 
+  // Outside a match page the app follows the live fixture: when it ends, move to the next once the server starts it.
   useEffect(() => {
-    if (!token) {
+    if (route.page === 'match' || !selectedMatchId) return;
+    const live = matches.find((m) => m.status === 'live' || m.status === 'innings_break');
+    if (live && live.id !== selectedMatchId) handleSelectMatch(live.id);
+    // handleSelectMatch only reads state that these deps already cover.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [matches, route.page, selectedMatchId]);
+
+  // While a finished match waits for the next fixture to start, check the list now and then.
+  useEffect(() => {
+    if (route.page === 'match' || match?.status !== 'completed') return;
+    const timer = window.setInterval(() => {
+      api
+        .getMatches()
+        .then((res) => setMatches(res.matches))
+        .catch(() => {});
+    }, 10_000);
+    return () => window.clearInterval(timer);
+  }, [route.page, match?.status]);
+
+  useEffect(() => {
+    if (!token || !selectedMatchId) {
       setPredictions([]);
       return;
     }
@@ -285,6 +323,7 @@ export function App() {
   }, [match, scorecard, balls]);
 
   useEffect(() => {
+    if (!selectedMatchId) return;
     let ws: WebSocket | null = null;
     let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
     let disposed = false;
@@ -607,8 +646,8 @@ export function App() {
   return (
     <div className="stadium-backdrop min-h-screen text-[var(--kb-text)]">
       {/* Black masthead: wordmark, mono nav, controls. */}
-      <header ref={headerRef} className="kb-masthead sticky top-0 z-30">
-        <div className="mx-auto grid h-14 max-w-[1100px] grid-cols-[auto_1fr_auto] items-center gap-3 px-3.5 sm:px-6">
+      <header ref={headerRef} className="kb-masthead sticky top-0 z-30 px-2.5 sm:px-4">
+        <div className="kb-topbar mx-auto grid h-14 max-w-[1100px] grid-cols-[auto_1fr_auto] items-center gap-3 px-3.5 sm:px-5">
           <button
             type="button"
             onClick={() => go('/')}
@@ -683,36 +722,27 @@ export function App() {
 
       <ScoresStrip matches={matches} activeId={activeMatchId} onOpen={(id) => go(matchPath(id))} />
 
-      <main className="mx-auto max-w-[1100px] px-3.5 pb-44 pt-6 sm:px-6 lg:pb-36 lg:pt-8">
+      <main className="mx-auto max-w-[1100px] px-3.5 pb-48 pt-6 sm:px-6 lg:pb-32 lg:pt-8">
         {route.page === 'matches' && (
           <div className="animate-panel-enter space-y-12">
             <section aria-label="Featured match">
-              <p className="kb-eyebrow mb-4">{today}</p>
+              <p className="kb-eyebrow mb-3">{match?.status === 'completed' ? 'Latest result' : match?.status === 'upcoming' ? 'Up next' : 'Live now'}</p>
               {scoreboard}
 
-              <div className="mt-6">
-                {predictFeatured}
-              </div>
+              {match?.status === 'live' && <div className="mt-5">{predictFeatured}</div>}
 
-              <div className={`${columns} mt-8`}>
-                <MatchCommentary
-                  balls={balls}
-                  loading={loading}
-                  inningsSummary={inningsSummary}
-                  limit={6}
-                  onViewAll={openTab('commentary')}
-                />
-                <div className="space-y-5">
-                  <LeaderboardTable
-                    entries={leaderboard}
-                    currentUser={user}
+              {match && match.status !== 'upcoming' && (
+                <div className={`${columns} mt-8`}>
+                  <MatchCommentary
+                    balls={balls}
                     loading={loading}
-                    error={leaderboardError}
-                    limit={5}
+                    inningsSummary={inningsSummary}
+                    limit={6}
+                    onViewAll={openTab('commentary')}
                   />
-                  {chatPreview}
+                  <div className="space-y-5">{chatPreview}</div>
                 </div>
-              </div>
+              )}
 
               <button type="button" onClick={openTab('overview')} className="kb-btn kb-btn-primary mt-8">
                 Open match centre
@@ -722,14 +752,12 @@ export function App() {
               </button>
             </section>
 
+            <MatchesHub matches={matches} onOpenMatch={(id) => go(matchPath(id))} onOpenArchives={() => go('/archives')} />
+
             <section aria-label="Latest news">
-              <h2 className="kb-section-head mb-3">
-                <span className="kb-display text-3xl">Latest news</span>
-              </h2>
+              <h2 className="kb-display mb-3 text-[28px]">News</h2>
               <NewsFeed limit={3} onOpenMatch={(id) => go(matchPath(id))} onOpenAll={() => go('/news')} />
             </section>
-
-            <MatchesHub matches={matches} onOpenMatch={(id) => go(matchPath(id))} onOpenArchives={() => go('/archives')} />
           </div>
         )}
 
@@ -759,8 +787,8 @@ export function App() {
                       onViewAll={openTab('commentary')}
                     />
                     <div className="space-y-5">
-                      {predictCard}
-                          {chatPreview}
+                      {match?.status === 'live' && predictCard}
+                      {chatPreview}
                     </div>
                   </div>
                 )}
@@ -770,6 +798,13 @@ export function App() {
                 )}
 
                 {route.tab === 'scorecard' && matchStats(['batting', 'bowling'], 'Scorecard')}
+                {route.tab === 'squads' && match && (
+                  <MatchSquads
+                    match={match}
+                    onOpenPlayer={(team, slug) => go(playerPath(team, slug))}
+                    onOpenTeam={(code) => go(teamPath(code))}
+                  />
+                )}
                 {route.tab === 'statistics' && matchStats(['graphs'], 'Match statistics')}
                 {route.tab === 'overs' && matchStats(['overs'], 'Over by over')}
 
@@ -812,9 +847,43 @@ export function App() {
 
         {route.page === 'series' && (
           <div>
-            <PageHeader eyebrow="Krikbuzz T20 series" title="Series" description="Points, net run rate and the players carrying their sides." />
-            <SeriesHub />
+            <PageHeader eyebrow="Tournament" title="Standings" description="Points, net run rate and the players carrying their sides." />
+            <StandingsPage
+              competition={route.competition}
+              onCompetition={(id) => go(standingsPath(id))}
+              onOpenTeam={(code) => go(teamPath(code))}
+              onOpenPlayer={(team, slug) => go(playerPath(team, slug))}
+            />
           </div>
+        )}
+
+        {route.page === 'teams' && (
+          <div>
+            <PageHeader eyebrow="Squads and stats" title="Teams" description="Eleven sides across men's and women's cricket." />
+            <TeamsPage onOpenTeam={(code) => go(teamPath(code))} />
+          </div>
+        )}
+
+        {route.page === 'team' && (
+          <TeamPage
+            code={route.code}
+            tab={route.tab}
+            onTab={(tab) => go(teamPath(route.code, tab))}
+            onBack={() => go('/teams')}
+            onOpenMatch={(id) => go(matchPath(id))}
+            onOpenTeam={(code) => go(teamPath(code))}
+            onOpenPlayer={(team, slug) => go(playerPath(team, slug))}
+            onOpenStandings={(id) => go(standingsPath(id))}
+          />
+        )}
+
+        {route.page === 'player' && (
+          <PlayerPage
+            code={route.code}
+            slug={route.slug}
+            onBack={() => go(teamPath(route.code, 'squad'))}
+            onOpenMatch={(id) => go(matchPath(id))}
+          />
         )}
 
         {route.page === 'news' && (
@@ -889,9 +958,10 @@ export function App() {
       </main>
 
       <LiveStatusBar
+        visible={(route.page === 'matches' || route.page === 'match') && (match?.status === 'live')}
         scorecard={scorecard}
         battingTeam={battingTeam}
-        maxOvers={5}
+        maxOvers={oversOf(match)}
         predictOver={pickTarget.over}
         lockedBucket={lockedPick?.bucket ?? null}
         onPredict={() => setPredictOpen(true)}
