@@ -71,6 +71,16 @@ export interface MatchInfo {
   target: number | null;
   format?: MatchFormat;
   views?: number;
+  /** Tournament fields; absent or defaulted for the legacy demo matches. */
+  overs?: number;
+  gender?: 'men' | 'women';
+  series?: string | null;
+  match_no?: number | null;
+  venue?: string | null;
+  scheduled_at?: string | null;
+  result_text?: string | null;
+  score_a?: string | null;
+  score_b?: string | null;
   scorecard: Scorecard;
   inningsSummary?: InningsSummary | null;
 }
@@ -225,4 +235,130 @@ export interface ArchivePage {
   pageSize: number;
   total: number;
   totalPages: number;
+}
+
+export interface Competition {
+  id: string;
+  name: string;
+  format: 'T20' | 'ODI';
+  gender: 'men' | 'women';
+  teams: string[];
+}
+
+export interface TeamInfo {
+  code: string;
+  short: string;
+  name: string;
+  gender: 'men' | 'women';
+  color: string;
+}
+
+export interface BattingTotals {
+  innings: number;
+  runs: number;
+  balls: number;
+  fours: number;
+  sixes: number;
+  notOuts: number;
+  fifties: number;
+  hundreds: number;
+  highScore: string;
+  average: number | null;
+  strikeRate: number;
+}
+
+export interface BowlingTotals {
+  innings: number;
+  legalBalls: number;
+  overs: string;
+  runs: number;
+  wickets: number;
+  best: string;
+  economy: number;
+  average: number | null;
+}
+
+export type PlayerRole = 'BAT' | 'WK' | 'AR' | 'BOWL';
+
+export interface SquadPlayer {
+  slug: string;
+  name: string;
+  short: string;
+  role: PlayerRole;
+  battingHand: string;
+  bowling: string;
+  bowlingLabel: string;
+  captain: boolean;
+  keeper: boolean;
+  inXI: boolean;
+  batting: BattingTotals;
+  bowling_stats: BowlingTotals;
+}
+
+export interface FixtureRow {
+  id: string;
+  team_a: string;
+  team_b: string;
+  status: string;
+  format: MatchFormat;
+  series: string;
+  venue: string | null;
+  result_text: string | null;
+  score_a: string | null;
+  score_b: string | null;
+  scheduled_at: string | null;
+}
+
+export interface TeamStandingRow {
+  team: string;
+  played: number;
+  won: number;
+  lost: number;
+  tied: number;
+  points: number;
+  nrr: number;
+  form?: Array<'W' | 'L' | 'T'>;
+}
+
+export interface TeamPage {
+  team: TeamInfo;
+  squad: SquadPlayer[];
+  results: FixtureRow[];
+  upcoming: FixtureRow[];
+  standings: Array<{
+    competition: { id: string; name: string; format: 'T20' | 'ODI' };
+    position: number | null;
+    row: TeamStandingRow | null;
+    size: number;
+  }>;
+}
+
+export interface PlayerPage {
+  team: { code: string; short: string; name: string; color: string };
+  player: Omit<SquadPlayer, 'batting' | 'bowling_stats'>;
+  overall: { batting: BattingTotals; bowling: BowlingTotals };
+  formats: Record<'T20' | 'ODI', { batting: BattingTotals; bowling: BowlingTotals }>;
+  form: Array<{ matchId: string; opponent: string; format: string; bat: string | null; bowl: string | null }>;
+}
+
+export interface CompetitionTable {
+  seriesName: string;
+  competition?: Competition;
+  standings: TeamStandingRow[];
+  matchesCount: number;
+}
+
+export interface LeaderBatter extends PlayerBatterLeader {
+  team?: string;
+  slug?: string | null;
+  innings?: number;
+  highScore?: string;
+  average?: number | null;
+}
+
+export interface LeaderBowler extends PlayerBowlerLeader {
+  team?: string;
+  slug?: string | null;
+  innings?: number;
+  best?: string;
 }

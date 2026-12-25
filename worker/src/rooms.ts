@@ -8,6 +8,8 @@
  */
 import type { WebSocket } from 'ws';
 import type { Db } from './db.js';
+import { ballIntervalFor } from './formats.js';
+import { extendFixtures } from './tournament.js';
 import {
   computeScorecardD1,
   emitNextBallD1,
@@ -16,6 +18,7 @@ import {
   scoreOverPredictionsD1,
   type BallRecord,
   type InningsSummary,
+  type MatchFormat,
   type Scorecard,
 } from './matchLogic.js';
 import {
@@ -42,11 +45,12 @@ interface SocketState {
  * (about two minutes) to make a pick; BALL_INTERVAL_MS overrides it (1 s to 30 s), e.g. 2700
  * for a fast demo.
  */
-const DEFAULT_BALL_INTERVAL_MS = 20_000;
-export const SIMULATOR_INTERVAL_MS = (() => {
+const BALL_INTERVAL_OVERRIDE_MS = (() => {
   const raw = Number(process.env.BALL_INTERVAL_MS);
-  return Number.isFinite(raw) && raw >= 1000 && raw <= 30_000 ? Math.round(raw) : DEFAULT_BALL_INTERVAL_MS;
+  return Number.isFinite(raw) && raw >= 1000 && raw <= 30_000 ? Math.round(raw) : null;
 })();
+/** Gap between deliveries: BALL_INTERVAL_MS if set, otherwise the format's own pace (T20 20 s, ODI 10 s). */
+export const ballIntervalMs = (format: string): number => BALL_INTERVAL_OVERRIDE_MS ?? ballIntervalFor(format);
 const POST_MATCH_COOLDOWN_MS = 20_000;
 /** Delay before retrying the simulator after a failed step (database outage, quota). */
 const ERROR_BACKOFF_MS = 15_000;
@@ -59,7 +63,8 @@ const MAX_REPLAY_BALLS = 1000;
 const MAX_SOCKET_BUFFER_BYTES = 1_000_000;
 const HEARTBEAT_MS = 30_000;
 const WATCHDOG_MS = 60_000;
-const ALWAYS_LIVE_MATCH_ID = 'demo';
+/** Live match ids used when no tournament is running (tests and a database without a calendar). */
+const LEGACY_LIVE_MATCH_ID = 'demo';
 const SIMULATED_MATCH_IDS = new Set(['demo', 'eng-nz', 'pak-sa']);
 
 /** Boundaries and wickets get an LLM rewrite; routine deliveries keep the template line. */
@@ -76,6 +81,7 @@ export interface StepResult {
   overCompleted: boolean;
   matchCompleted: boolean;
   inningsSummary: InningsSummary | null;
+  format: MatchFormat;
 }
 
 export interface ChatInput {
@@ -268,7 +274,7 @@ export class Room implements MatchRoomApi {
   /* ---------------------------- simulator ---------------------------- */
 
   shouldKeepRunning(): boolean {
-    if (this.matchId === ALWAYS_LIVE_MATCH_ID) return true;
+    if (this.hub.isLive(this.matchId)) return true;
     // Secondary fixtures only burn database writes while someone is watching.
     return SIMULATED_MATCH_IDS.has(this.matchId) && this.sockets.size > 0;
   }
@@ -278,9 +284,9 @@ export class Room implements MatchRoomApi {
   }
 
   /** Starts the simulator loop if it should be running and is not. Safe to call repeatedly. */
-  ensureRunning(): void {
+  ensureRunning(delayMs = 100): void {
     if (this.timer || !this.shouldKeepRunning()) return;
-    this.schedule(100);
+    this.schedule(delayMs);
   }
 
   stop(): void {
@@ -295,10 +301,10 @@ export class Room implements MatchRoomApi {
 
   private async tick(): Promise<void> {
     this.timer = null;
-    let nextDelay = SIMULATOR_INTERVAL_MS;
+    let nextDelay = ballIntervalMs('T20');
     try {
       const res = await this.step();
-      if (res.matchCompleted) nextDelay = POST_MATCH_COOLDOWN_MS;
+      nextDelay = res.matchCompleted ? POST_MATCH_COOLDOWN_MS : ballIntervalMs(res.format);
     } catch (err) {
       logError('sim_step_failed', { matchId: this.matchId, err: String(err) });
       // Failing writes must not be retried every ball: back off, keep serving reads.
@@ -325,16 +331,20 @@ export class Room implements MatchRoomApi {
 
   private async stepSimulation(): Promise<StepResult> {
     const matchId = this.matchId;
-    const result = await emitNextBallD1(this.db, matchId, fallbackBallCommentary);
-    const { ball, scorecard, overCompleted, matchReset, matchCompleted, activatedMatchId, inningsSummary } = result;
+    const result = await emitNextBallD1(this.db, matchId, fallbackBallCommentary, { onNoUpcoming: extendFixtures });
+    const { ball, scorecard, overCompleted, matchReset, matchCompleted, activatedMatchId, inningsSummary, format, tournament } = result;
 
     if (matchReset) this.broadcast(JSON.stringify({ type: 'match_reset' }));
 
     if (matchCompleted) {
       this.broadcast(JSON.stringify({ type: 'match_completed', status: 'completed', scorecard, inningsSummary, activatedMatchId }));
       if (inningsSummary) this.broadcast(JSON.stringify({ type: 'innings_summary', ...inningsSummary }));
-      if (activatedMatchId) this.hub.get(activatedMatchId).ensureRunning();
-      return { ball: null, scorecard, overCompleted: false, matchCompleted: true, inningsSummary };
+      if (tournament) this.hub.setLive(matchId, false);
+      if (activatedMatchId) {
+        if (tournament) this.hub.setLive(activatedMatchId, true);
+        this.hub.get(activatedMatchId).ensureRunning(tournament ? POST_MATCH_COOLDOWN_MS : 100);
+      }
+      return { ball: null, scorecard, overCompleted: false, matchCompleted: true, inningsSummary, format };
     }
 
     if (ball) {
@@ -355,7 +365,7 @@ export class Room implements MatchRoomApi {
       this.scheduleSummaryPolish(inningsSummary, !matchReset);
     }
 
-    return { ball, scorecard, overCompleted, matchCompleted: false, inningsSummary };
+    return { ball, scorecard, overCompleted, matchCompleted: false, inningsSummary, format };
   }
 
   private scheduleCommentary(ball: BallRecord): void {
@@ -425,10 +435,25 @@ export class Registry implements RoomHub {
   private heartbeat: NodeJS.Timeout | null = null;
   private watchdog: NodeJS.Timeout | null = null;
 
+  /** Matches whose simulator must run even with nobody watching: exactly one at a time in a tournament. */
+  private readonly liveIds: Set<string>;
+
   constructor(
     private readonly db: Db,
-    private readonly ai: AiKeys
-  ) {}
+    private readonly ai: AiKeys,
+    liveMatchIds: string[] = [LEGACY_LIVE_MATCH_ID]
+  ) {
+    this.liveIds = new Set(liveMatchIds);
+  }
+
+  isLive(matchId: string): boolean {
+    return this.liveIds.has(matchId);
+  }
+
+  setLive(matchId: string, live: boolean): void {
+    if (live) this.liveIds.add(matchId);
+    else this.liveIds.delete(matchId);
+  }
 
   get(matchId: string): Room {
     let room = this.rooms.get(matchId);
@@ -450,14 +475,14 @@ export class Registry implements RoomHub {
 
   /** Boots the always-live match and the heartbeat and watchdog timers. */
   start(): void {
-    this.get(ALWAYS_LIVE_MATCH_ID).ensureRunning();
+    for (const id of this.liveIds) this.get(id).ensureRunning();
     this.heartbeat = setInterval(() => {
       for (const room of this.rooms.values()) room.sweepDeadSockets();
     }, HEARTBEAT_MS);
     // Safety net: if a loop ever died without rescheduling, bring it back.
     this.watchdog = setInterval(() => {
       for (const room of this.rooms.values()) room.ensureRunning();
-      this.get(ALWAYS_LIVE_MATCH_ID).ensureRunning();
+      for (const id of this.liveIds) this.get(id).ensureRunning();
     }, WATCHDOG_MS);
     this.heartbeat.unref?.();
     this.watchdog.unref?.();

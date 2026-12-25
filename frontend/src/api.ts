@@ -16,6 +16,13 @@ import type {
   Scorecard,
   SeriesStanding,
   User,
+  Competition,
+  CompetitionTable,
+  LeaderBatter,
+  LeaderBowler,
+  PlayerPage,
+  TeamInfo,
+  TeamPage,
 } from './types';
 
 const TOKEN_KEY = 'krikbuzz_token';
@@ -118,15 +125,24 @@ export const api = {
 
   getMatches: () => apiRequest<{ matches: MatchInfo[] }>('/api/matches'),
 
-  getSeries: () =>
-    apiRequest<{ seriesName: string; standings: SeriesStanding[]; matchesCount: number }>(
-      '/api/series'
+  getSeries: (competition?: string) =>
+    apiRequest<CompetitionTable & { standings: SeriesStanding[] }>(
+      `/api/series${competition ? `?competition=${encodeURIComponent(competition)}` : ''}`
     ),
 
-  getPlayers: () =>
-    apiRequest<{ topBatters: PlayerBatterLeader[]; topBowlers: PlayerBowlerLeader[] }>(
-      '/api/players'
+  getPlayers: (competition?: string) =>
+    apiRequest<{ topBatters: LeaderBatter[]; topBowlers: LeaderBowler[] }>(
+      `/api/players${competition ? `?competition=${encodeURIComponent(competition)}` : ''}`
     ),
+
+  getCompetitions: () => apiRequest<{ competitions: Competition[] }>('/api/competitions'),
+
+  getTeams: () => apiRequest<{ teams: TeamInfo[] }>('/api/teams'),
+
+  getTeam: (code: string) => apiRequest<TeamPage>(`/api/teams/${encodeURIComponent(code)}`),
+
+  getPlayer: (code: string, slug: string) =>
+    apiRequest<PlayerPage>(`/api/teams/${encodeURIComponent(code)}/players/${encodeURIComponent(slug)}`),
 
   getBalls: (matchId: string, since = 0) =>
     apiRequest<{ balls: Ball[] }>(`/api/matches/${matchId}/balls?since=${since}`),

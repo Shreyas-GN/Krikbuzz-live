@@ -13,6 +13,7 @@ import {
 import type { Db } from './db.js';
 import {
   buildPlayerCards,
+  buildScorecard,
   computeScorecardD1,
   FORMAT_BUCKETS,
   isMatchFormat,
@@ -25,6 +26,9 @@ import { aiFromEnv, answerMatchQuestionD1 } from './ai.js';
 import { buildSeries } from './series.js';
 import { getRealFeed } from './realFeed.js';
 import { buildArchive, buildNews } from './news.js';
+import { COMPETITIONS, competitionById } from './tournament.js';
+import { TEAMS, bowlingLabel, getTeam, playingXI, slugOf } from './squads.js';
+import { battingTotals, bowlingTotals, leaders, linesFor, loadInningsLines, recentForm } from './tournamentStats.js';
 
 const signupSchema = z.object({
   email: z.string().email().max(254),
@@ -190,23 +194,60 @@ app.post('/api/auth/login', async (c) => {
   return c.json({ token, user });
 });
 
+/** Finished tournament matches never change, so their scorecard is computed once. */
+const completedScorecards = new Map<string, Awaited<ReturnType<typeof computeScorecardD1>>>();
+
+interface MatchListRow {
+  id: string;
+  title: string;
+  team_a: string;
+  team_b: string;
+  status: string;
+  current_innings: number;
+  target: number | null;
+  innings_summary: string | null;
+  format: string;
+  views: number;
+  created_at: string;
+  overs: number;
+  gender: 'men' | 'women';
+  series: string | null;
+  match_no: number | null;
+  venue: string | null;
+  scheduled_at: string | null;
+  result_text: string | null;
+  score_a: string | null;
+  score_b: string | null;
+  seq_floor: number;
+}
+
+async function scorecardFor(db: Db, m: MatchListRow) {
+  if (m.status === 'upcoming') {
+    // Nothing has been bowled: no database read needed.
+    return buildScorecard(
+      { ...m, format: isMatchFormat(m.format) ? m.format : 'T20' },
+      1,
+      [],
+      { maxSeq: 0, lastAt: null }
+    );
+  }
+  if (m.status === 'completed' && m.series) {
+    const hit = completedScorecards.get(m.id);
+    if (hit) return hit;
+    const card = await computeScorecardD1(db, m.id, m.current_innings);
+    completedScorecards.set(m.id, card);
+    return card;
+  }
+  return computeScorecardD1(db, m.id, m.current_innings);
+}
+
 function listMatches(db: Db) {
   return cached('matches', 1000, async () => {
     const { results: rows } = await db.prepare(
-      'SELECT id, title, team_a, team_b, status, current_innings, target, innings_summary, format, views, created_at FROM matches ORDER BY created_at DESC'
-    ).all<{
-      id: string;
-      title: string;
-      team_a: string;
-      team_b: string;
-      status: string;
-      current_innings: number;
-      target: number | null;
-      innings_summary: string | null;
-      format: string;
-      views: number;
-      created_at: string;
-    }>();
+      `SELECT id, title, team_a, team_b, status, current_innings, target, innings_summary, format, views, created_at,
+              overs, gender, series, match_no, venue, scheduled_at, result_text, score_a, score_b, seq_floor
+       FROM matches ORDER BY created_at DESC, rowid DESC`
+    ).all<MatchListRow>();
 
     return Promise.all(
       rows.map(async (m) => {
@@ -218,19 +259,28 @@ function listMatches(db: Db) {
             inningsSummary = null;
           }
         }
-        const { innings_summary: _raw, ...match } = m;
+        const { innings_summary: _raw, seq_floor: _floor, ...match } = m;
         return {
           ...match,
           inningsSummary,
-          scorecard: await computeScorecardD1(db, m.id, m.current_innings),
+          scorecard: await scorecardFor(db, m),
         };
       })
     );
   });
 }
 
+type ListedMatch = Awaited<ReturnType<typeof listMatches>>[number];
+
+/** The list view needs scores and status only; per-player cards and the over trail are for the match page. */
+function toListEntry(m: ListedMatch): ListedMatch {
+  if (m.status === 'live' || m.status === 'innings_break') return m;
+  const { battingCard: _b, bowlingCard: _w, momentumTrail: _t, ...light } = m.scorecard;
+  return { ...m, scorecard: { ...light, battingCard: [], bowlingCard: [], momentumTrail: [] } };
+}
+
 app.get('/api/matches', async (c) => {
-  return c.json({ matches: await listMatches(c.env.DB) });
+  return c.json({ matches: (await listMatches(c.env.DB)).map(toListEntry) });
 });
 
 app.get('/api/matches/:id', async (c) => {
@@ -259,9 +309,16 @@ app.post('/api/matches/:id/view', async (c) => {
   return c.json({ views: row.views, counted: true });
 });
 
+/** News and archives read the deliveries of the most recent matches only, so the cost stays flat as the calendar grows. */
+const NEWS_MATCH_WINDOW = 30;
+
 async function loadNewsInputs(db: Db) {
-  const matches = await listMatches(db);
-  const { results: balls } = await db.prepare('SELECT * FROM balls').all<BallRecord>();
+  const matches = (await listMatches(db)).filter((m) => m.status !== 'upcoming').slice(0, NEWS_MATCH_WINDOW);
+  if (matches.length === 0) return { matches, balls: [] as BallRecord[] };
+  const { results: balls } = await db
+    .prepare(`SELECT * FROM balls WHERE match_id IN (${matches.map(() => '?').join(',')})`)
+    .bind(...matches.map((m) => m.id))
+    .all<BallRecord>();
   return { matches, balls };
 }
 
@@ -294,12 +351,129 @@ app.get('/api/archives', async (c) => {
 });
 
 app.get('/api/series', async (c) => {
-  return c.json(await cached('series', 10_000, () => buildSeries(c.env.DB)));
+  const competition = c.req.query('competition');
+  if (competition !== undefined && !competitionById(competition)) {
+    return c.json({ error: 'Unknown competition' }, 404);
+  }
+  return c.json(await cached(`series:${competition ?? ''}`, 10_000, () => buildSeries(c.env.DB, competition)));
 });
 
+app.get('/api/competitions', (c) =>
+  c.json({
+    competitions: COMPETITIONS.map(({ id, name, format, gender, teams }) => ({ id, name, format, gender, teams })),
+  })
+);
+
+app.get('/api/teams', (c) =>
+  c.json({ teams: TEAMS.map(({ code, short, name, gender, color }) => ({ code, short, name, gender, color })) })
+);
+
+const playerSummary = (lines: Awaited<ReturnType<typeof loadInningsLines>>, team: string, short: string) => {
+  const mine = linesFor(lines, team, short);
+  return { batting: battingTotals(mine), bowling: bowlingTotals(mine), lines: mine };
+};
+
+/** Squad with each player's tournament numbers, plus the team's results, fixtures and standing. */
+app.get('/api/teams/:code', async (c) => {
+  const team = getTeam(c.req.param('code'));
+  if (!team) return c.json({ error: 'Team not found' }, 404);
+
+  const payload = await cached(`team:${team.code}`, 10_000, async () => {
+    const db = c.env.DB;
+    const lines = await loadInningsLines(db);
+    const xi = new Set(playingXI(team).map((p) => p.short));
+    const squad = team.squad.map((p) => {
+      const { batting, bowling } = playerSummary(lines, team.code, p.short);
+      return {
+        slug: slugOf(p),
+        name: p.name,
+        short: p.short,
+        role: p.role,
+        battingHand: p.battingHand,
+        bowling: p.bowling,
+        bowlingLabel: bowlingLabel(p.bowling),
+        captain: Boolean(p.captain),
+        keeper: Boolean(p.keeper),
+        inXI: xi.has(p.short),
+        batting,
+        bowling_stats: bowling,
+      };
+    });
+
+    const { results: fixtures } = await db
+      .prepare(
+        `SELECT id, team_a, team_b, status, format, series, venue, result_text, score_a, score_b, scheduled_at
+         FROM matches WHERE series IS NOT NULL AND (team_a = ? OR team_b = ?) ORDER BY rowid ASC`
+      )
+      .bind(team.code, team.code)
+      .all<Record<string, unknown> & { status: string; series: string }>();
+    const results = fixtures.filter((f) => f.status === 'completed').slice(-6).reverse();
+    const upcoming = fixtures.filter((f) => f.status === 'upcoming' || f.status === 'live' || f.status === 'innings_break').slice(0, 5);
+
+    const standings = await Promise.all(
+      COMPETITIONS.filter((comp) => comp.teams.includes(team.code)).map(async (comp) => {
+        const table = await buildSeries(db, comp.id);
+        const idx = table.standings.findIndex((s) => s.team === team.code);
+        return { competition: { id: comp.id, name: comp.name, format: comp.format }, position: idx === -1 ? null : idx + 1, row: table.standings[idx] ?? null, size: comp.teams.length };
+      })
+    );
+
+    return { team: { code: team.code, short: team.short, name: team.name, gender: team.gender, color: team.color }, squad, results, upcoming, standings };
+  });
+  return c.json(payload);
+});
+
+app.get('/api/teams/:code/players/:slug', async (c) => {
+  const team = getTeam(c.req.param('code'));
+  const player = team?.squad.find((p) => slugOf(p) === c.req.param('slug'));
+  if (!team || !player) return c.json({ error: 'Player not found' }, 404);
+
+  const lines = await loadInningsLines(c.env.DB);
+  const mine = linesFor(lines, team.code, player.short);
+  const byFormat = (format: string) => {
+    const subset = mine.filter((l) => l.format === format);
+    return { batting: battingTotals(subset), bowling: bowlingTotals(subset) };
+  };
+  return c.json({
+    team: { code: team.code, short: team.short, name: team.name, color: team.color },
+    player: {
+      slug: slugOf(player),
+      name: player.name,
+      short: player.short,
+      role: player.role,
+      battingHand: player.battingHand,
+      bowling: player.bowling,
+      bowlingLabel: bowlingLabel(player.bowling),
+      captain: Boolean(player.captain),
+      keeper: Boolean(player.keeper),
+      inXI: playingXI(team).some((p) => p.short === player.short),
+    },
+    overall: { batting: battingTotals(mine), bowling: bowlingTotals(mine) },
+    formats: { T20: byFormat('T20'), ODI: byFormat('ODI') },
+    form: recentForm(mine),
+  });
+});
+
+/** Top run-scorers and wicket-takers, optionally for one competition. */
 app.get('/api/players', async (c) => {
-  const payload = await cached('players', 10_000, async () => {
-    // Same definitions as the scorecard (buildPlayerCards) so every screen agrees on balls faced, wickets, etc.
+  const competition = c.req.query('competition');
+  if (competition !== undefined && !competitionById(competition)) {
+    return c.json({ error: 'Unknown competition' }, 404);
+  }
+  const payload = await cached(`players:${competition ?? ''}`, 10_000, async () => {
+    if (competition || (await c.env.DB.prepare('SELECT 1 AS x FROM matches WHERE series IS NOT NULL LIMIT 1').first())) {
+      const lines = await loadInningsLines(c.env.DB, competition);
+      const { batters, bowlers } = leaders(lines, 12);
+      const slugFor = (teamCode: string, short: string) => {
+        const player = getTeam(teamCode)?.squad.find((p) => p.short === short);
+        return player ? slugOf(player) : null;
+      };
+      return {
+        topBatters: batters.map((b) => ({ name: b.player, slug: slugFor(b.team, b.player), team: b.team, runs: b.runs, balls: b.balls, fours: b.fours, sixes: b.sixes, outs: b.innings - b.notOuts, innings: b.innings, highScore: b.highScore, strikeRate: b.strikeRate, average: b.average })),
+        topBowlers: bowlers.map((b) => ({ name: b.player, slug: slugFor(b.team, b.player), team: b.team, legalBalls: b.legalBalls, runs: b.runs, wickets: b.wickets, overs: b.overs, economy: b.economy, innings: b.innings, best: b.best })),
+      };
+    }
+    // Legacy path: a database without a tournament aggregates every delivery by name.
     const { results: rows } = await c.env.DB.prepare('SELECT * FROM balls').all<BallRecord>();
     const { batting, bowling } = buildPlayerCards(rows);
     const topBatters = batting
@@ -538,12 +712,13 @@ app.get('/api/admin/stats', requireAuth, requireAdmin, async (c) => {
   const db = c.env.DB;
   const count = async (table: string) =>
     (await db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).first<{ n: number }>())?.n ?? 0;
-  const [users, predictions, chatMessages, balls, matchRows] = await Promise.all([
+  const [users, predictions, chatMessages, balls, matchCount, matchRows] = await Promise.all([
     count('users'),
     count('predictions'),
     count('chat_messages'),
     count('balls'),
-    db.prepare('SELECT id, status FROM matches ORDER BY created_at DESC').all<{ id: string; status: string }>(),
+    count('matches'),
+    db.prepare("SELECT id, status FROM matches WHERE status IN ('live', 'innings_break') OR series IS NULL ORDER BY created_at DESC").all<{ id: string; status: string }>(),
   ]);
 
   const rooms = matchRows.results.map((m) => ({
@@ -553,7 +728,7 @@ app.get('/api/admin/stats', requireAuth, requireAdmin, async (c) => {
   }));
 
   return c.json({
-    totals: { users, predictions, chatMessages, balls, matches: matchRows.results.length },
+    totals: { users, predictions, chatMessages, balls, matches: matchCount },
     connectedClients: rooms.reduce((sum, r) => sum + r.connectedClients, 0),
     rooms,
     generatedAt: new Date().toISOString(),

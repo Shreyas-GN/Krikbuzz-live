@@ -35,4 +35,19 @@ describe('winProbability', () => {
     expect(p.teamA).toBeGreaterThan(90);
     expect(p.teamA).toBeLessThanOrEqual(100);
   });
+
+  it('judges each format against its own par score', () => {
+    // 150 after 20 overs of a T20 is par for men, so the sides stay close; 150 after 20 overs of an ODI is a rocket.
+    const t20 = winProbability({ ...base, maxOvers: 20, parRunsPerBall: 1.35, runs: 160, wickets: 5, legalBalls: 120 });
+    const odi = winProbability({ ...base, maxOvers: 50, parRunsPerBall: 0.95, runs: 160, wickets: 2, legalBalls: 120 });
+    expect(t20.teamA).toBeGreaterThan(40);
+    expect(t20.teamA).toBeLessThan(75);
+    expect(odi.teamA).toBeGreaterThan(65);
+  });
+
+  it('a long chase stays open for a long time', () => {
+    const early = winProbability({ innings: 2, runs: 20, wickets: 0, legalBalls: 30, target: 281, maxOvers: 50, parRunsPerBall: 0.95 });
+    expect(early.teamB).toBeGreaterThan(25);
+    expect(early.teamB).toBeLessThan(75);
+  });
 });

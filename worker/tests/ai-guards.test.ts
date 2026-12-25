@@ -163,12 +163,19 @@ describe('deploys that land before migration 0005', () => {
     } as unknown as D1Database;
   }
 
-  it('falls back to a floor of 0 when seq_floor does not exist yet', async () => {
+  it('falls back to a floor of 0 and legacy 5-over defaults when the newer columns do not exist yet', async () => {
     const db = stubDb([
       () => Promise.reject(new Error('D1_ERROR: no such column: seq_floor: SQLITE_ERROR')),
       () => Promise.resolve(row),
     ]);
-    expect(await loadMatchRow(db, 'demo')).toEqual({ ...row, seq_floor: 0 });
+    expect(await loadMatchRow(db, 'demo')).toEqual({
+      ...row,
+      seq_floor: 0,
+      overs: 5,
+      format: 'T20',
+      gender: 'men',
+      series: null,
+    });
   });
 
   it('does not swallow unrelated database errors', async () => {

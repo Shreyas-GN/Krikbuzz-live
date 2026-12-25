@@ -1,35 +1,39 @@
+import { inkFor, teamBrand } from '../utils/teams';
+import { Flag, hasFlag } from './Flag';
+
 interface TeamMarkProps {
   code: string;
   active?: boolean;
   size?: 'xs' | 'sm' | 'lg';
 }
 
-/** Team identity colours used for the scoreboard colour field and crests. */
-const TEAM_HEX: Record<string, { main: string; ink: string }> = {
-  IND: { main: '#1F56E0', ink: '#FFFFFF' },
-  AUS: { main: '#E3AE00', ink: '#16130A' },
-  ENG: { main: '#C8102E', ink: '#FFFFFF' },
-  PAK: { main: '#0E8A47', ink: '#FFFFFF' },
-  SA: { main: '#12806A', ink: '#FFFFFF' },
-  NZ: { main: '#2B2F3A', ink: '#FFFFFF' },
-};
-
-/** Round badge showing a team's short code. */
+/** Round badge in the team's colour showing its short code; women's sides carry a small W. */
 export function TeamMark({ code, active = false, size = 'sm' }: TeamMarkProps) {
-  const upper = code.toUpperCase().slice(0, 3);
-  const palette = TEAM_HEX[upper] ?? { main: '#3B4252', ink: '#FFFFFF' };
+  const brand = teamBrand(code);
+  const flagged = hasFlag(code);
   const dimension =
-    size === 'lg' ? 'h-14 w-14 text-lg' : size === 'xs' ? 'h-5 w-5 text-[7px]' : 'h-9 w-9 text-[11px]';
+    size === 'lg' ? 'h-14 w-14 text-base' : size === 'xs' ? 'h-5 w-5 text-[7px]' : 'h-9 w-9 text-[11px]';
 
   return (
     <span
       aria-hidden="true"
-      className={`font-display relative inline-flex shrink-0 items-center justify-center rounded-full font-bold tracking-wider ${dimension} ${
+      className={`font-display relative inline-flex shrink-0 items-center justify-center rounded-full font-bold tracking-wide ${dimension} ${
         active ? 'ring-2 ring-[var(--kb-text)] ring-offset-2 ring-offset-[var(--kb-bg)]' : ''
       }`}
-      style={{ backgroundColor: palette.main, color: palette.ink }}
+      style={{ backgroundColor: brand.color, color: inkFor(brand.color) }}
     >
-      {upper}
+      {flagged ? (
+        <span className="h-full w-full overflow-hidden rounded-full ring-1 ring-inset ring-[var(--kb-border)]">
+          <Flag code={code} />
+        </span>
+      ) : (
+        brand.short
+      )}
+      {brand.women && size !== 'xs' && (
+        <span className="absolute -bottom-0.5 -right-0.5 flex h-[14px] w-[14px] items-center justify-center rounded-full bg-[var(--kb-bg)] text-[8px] font-extrabold text-[var(--kb-text)] ring-1 ring-[var(--kb-border)]">
+          W
+        </span>
+      )}
     </span>
   );
 }

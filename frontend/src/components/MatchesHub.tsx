@@ -1,6 +1,8 @@
-import { ArrowUpRight } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import type { MatchInfo } from '../types';
-import { TeamMark } from './TeamMark';
+import { stateOf } from '../utils/matchMeta';
+import { CompetitionChips } from './CompetitionChips';
+import { MatchRow, rowFromMatch } from './MatchRow';
 
 interface MatchesHubProps {
   matches: MatchInfo[];
@@ -8,108 +10,70 @@ interface MatchesHubProps {
   onOpenArchives?: () => void;
 }
 
-/** The home page shows only the latest results; the rest live on the Archives page. */
-const RESULTS_ON_HOME = 5;
+const RESULTS_SHOWN = 8;
+const UPCOMING_SHOWN = 6;
 
-/** True while the match is in progress. */
-function isLive(m: MatchInfo) {
-  return m.status !== 'upcoming' && m.status !== 'completed';
-}
-
-/** Fixture index: ruled rows grouped by state. Sections without matches are omitted, never padded. */
+/**
+ * Home fixture list: a competition filter, then Live, Up next and Results.
+ * Sections without matches are omitted rather than padded.
+ */
 export function MatchesHub({ matches, onOpenMatch, onOpenArchives }: MatchesHubProps) {
-  const live = matches.filter(isLive);
-  const upcoming = matches.filter((m) => m.status === 'upcoming');
-  const results = matches.filter((m) => m.status === 'completed');
+  const [competition, setCompetition] = useState<string | null>(null);
+  const [showAll, setShowAll] = useState(false);
 
-  const section = (title: string, list: MatchInfo[], opts: { live?: boolean; empty?: string; limit?: number }) => {
-    const total = list.length;
-    if (opts.limit) list = list.slice(0, opts.limit);
-    if (list.length === 0 && !opts.empty) return null;
+  const groups = useMemo(() => {
+    const pool = competition ? matches.filter((m) => m.series === competition) : matches;
+    const byNo = (a: MatchInfo, b: MatchInfo) => (a.match_no ?? 0) - (b.match_no ?? 0);
+    return {
+      live: pool.filter((m) => ['live', 'break'].includes(stateOf(m))),
+      next: pool.filter((m) => stateOf(m) === 'next').sort(byNo),
+      done: pool.filter((m) => stateOf(m) === 'final'),
+    };
+  }, [matches, competition]);
+
+  const section = (title: string, list: MatchInfo[], opts: { live?: boolean; limit?: number; more?: () => void; moreLabel?: string }) => {
+    if (list.length === 0) return null;
+    const shown = opts.limit ? list.slice(0, opts.limit) : list;
     return (
       <section aria-label={title}>
-        <h2 className="kb-section-head mb-3">
-          <span className="kb-display flex items-center gap-2 text-3xl">
-            {opts.live && <span className="kb-live-dot h-2.5 w-2.5 rounded-full bg-[var(--kb-red)]" aria-hidden="true" />}
-            {title}
-          </span>
-          <span className="kb-eyebrow">{String(total).padStart(2, '0')}</span>
+        <h2 className="mb-1 flex items-center gap-2 text-[13px] font-bold uppercase tracking-wider text-[var(--kb-muted)]">
+          {opts.live && <span className="kb-live-dot h-2 w-2 rounded-full bg-[var(--kb-red)]" aria-hidden="true" />}
+          {title}
         </h2>
-        {list.length === 0 ? (
-          <p className="border-b border-[var(--kb-border-soft)] py-6 text-sm text-[var(--kb-muted)]">{opts.empty}</p>
-        ) : (
-          <ul className="kb-stagger">
-            {list.map((m) => (
-              <li key={m.id}>
-                <IndexRow match={m} onOpen={() => onOpenMatch(m.id)} />
-              </li>
-            ))}
-          </ul>
-        )}
-        {opts.limit && total > opts.limit && onOpenArchives && (
-          <button type="button" onClick={onOpenArchives} className="kb-btn kb-btn-secondary mt-4">
-            All {total} results
+        <ul className="border-t border-[var(--kb-border-soft)]">
+          {shown.map((m) => (
+            <li key={m.id}>
+              <MatchRow row={rowFromMatch(m)} onOpen={() => onOpenMatch(m.id)} />
+            </li>
+          ))}
+        </ul>
+        {opts.more && list.length > shown.length && (
+          <button type="button" onClick={opts.more} className="kb-btn kb-btn-secondary mt-3 min-h-[38px]">
+            {opts.moreLabel ?? `All ${list.length}`}
           </button>
         )}
       </section>
     );
   };
 
+  const empty = groups.live.length + groups.next.length + groups.done.length === 0;
+
   return (
-    <div className="space-y-10">
-      {section('Live now', live, { live: true, empty: 'No match is live right now.' })}
-      {section('Up next', upcoming, {})}
-      {section('Results', results, { limit: RESULTS_ON_HOME })}
+    <div className="space-y-6">
+      <div className="flex items-end justify-between gap-4">
+        <h2 className="kb-display text-[28px]">Matches</h2>
+      </div>
+      <CompetitionChips value={competition} onChange={setCompetition} />
+      <div className="space-y-8">
+        {section('Live', groups.live, { live: true })}
+        {section('Up next', groups.next, { limit: UPCOMING_SHOWN })}
+        {section('Results', groups.done, {
+          limit: showAll ? undefined : RESULTS_SHOWN,
+          more: () => (onOpenArchives && !competition ? onOpenArchives() : setShowAll(true)),
+          moreLabel: `All ${groups.done.length} results`,
+        })}
+        {empty && <p className="py-8 text-sm text-[var(--kb-muted)]">No matches in this competition yet.</p>}
+      </div>
     </div>
-  );
-}
-
-/** One clickable match row inside a MatchesHub group. */
-function IndexRow({ match: m, onOpen }: { match: MatchInfo; onOpen: () => void }) {
-  const battingTeam = m.scorecard.innings === 2 ? m.team_b : m.team_a;
-  const isCompleted = m.status === 'completed';
-  const isUpcoming = m.status === 'upcoming';
-
-  const note = isUpcoming
-    ? 'Starts after the current fixture'
-    : isCompleted
-      ? (m.inningsSummary?.highlights?.[0] ?? 'Match complete')
-      : `Innings ${m.scorecard.innings} · run rate ${m.scorecard.runRate.toFixed(2)}`;
-
-  return (
-    <button
-      type="button"
-      onClick={onOpen}
-      className="kb-index-row group grid-cols-[1fr_auto] gap-x-4 gap-y-1 px-3 py-4 sm:grid-cols-[84px_minmax(0,1.3fr)_150px_minmax(0,1.2fr)_28px] sm:px-3"
-    >
-      <span className="kb-eyebrow order-2 sm:order-none">
-        {isCompleted ? 'Final' : isUpcoming ? 'Next' : 'Live'}
-      </span>
-
-      <span className="order-1 flex min-w-0 items-center gap-3 sm:order-none">
-        <TeamMark code={m.team_a} />
-        <span className="text-xl font-extrabold tracking-tight">{m.team_a}</span>
-        <span className="kb-eyebrow">vs</span>
-        <span className="text-xl font-extrabold tracking-tight">{m.team_b}</span>
-        <TeamMark code={m.team_b} />
-      </span>
-
-      <span className="font-score order-3 text-4xl sm:order-none sm:text-right">
-        {isUpcoming ? (
-          <span className="kb-eyebrow">—</span>
-        ) : (
-          <>
-            {m.scorecard.runs}/{m.scorecard.wickets}
-            <span className="kb-eyebrow ml-2">
-              {battingTeam} {m.scorecard.overs}
-            </span>
-          </>
-        )}
-      </span>
-
-      <span className="order-4 truncate text-[13px] text-[var(--kb-text-2)] max-sm:col-span-2 sm:order-none">{note}</span>
-
-      <ArrowUpRight className="kb-arrow hidden h-5 w-5 sm:block" aria-hidden="true" />
-    </button>
   );
 }

@@ -21,6 +21,8 @@ import type { AppEnv } from './auth.js';
 import { createDb, migrate } from './db.js';
 import { app } from './index.js';
 import { Registry } from './rooms.js';
+import { fallbackBallCommentary } from './ai.js';
+import { resolveLiveMatch, seedTournament } from './tournament.js';
 
 const MATCH_ID_PATTERN = /^[a-z0-9][a-z0-9_-]{0,63}$/i;
 const MAX_WS_PAYLOAD_BYTES = 1024;
@@ -52,7 +54,9 @@ async function main(): Promise<void> {
     GROQ_API_KEY: process.env.GROQ_API_KEY,
     GROQ_MODEL: process.env.GROQ_MODEL,
   });
-  const rooms = new Registry(db, ai);
+  await seedTournament(db, fallbackBallCommentary);
+  const liveMatchId = await resolveLiveMatch(db);
+  const rooms = new Registry(db, ai, liveMatchId ? [liveMatchId] : undefined);
   rooms.start();
 
   const baseEnv: AppEnv = {

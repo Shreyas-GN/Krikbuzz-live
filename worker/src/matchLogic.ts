@@ -1,6 +1,8 @@
 import type { Db, Statement } from './db.js';
 import { buildPlayerCards, oversFromLegal } from './playerStats.js';
 import type { BatterCard, BowlerCard } from './playerStats.js';
+import { TEAMS, attackOf, getTeam, playingXI } from './squads.js';
+import { outcomeProfile, parRunRate, type OutcomeProfile } from './formats.js';
 
 export { buildPlayerCards, oversFromLegal };
 export type { BatterCard, BowlerCard };
@@ -88,46 +90,23 @@ export function isMatchFormat(value: unknown): value is MatchFormat {
   return typeof value === 'string' && value in FORMAT_BUCKETS;
 }
 
-const TEAM_LINEUPS: Record<string, { batters: string[]; bowlers: string[] }> = {
-  IND: {
-    batters: ['R. Sharma', 'Y. Jaiswal', 'V. Kohli', 'S. Yadav', 'R. Pant', 'H. Pandya', 'R. Jadeja', 'A. Patel', 'K. Yadav', 'J. Bumrah', 'M. Siraj'],
-    bowlers: ['J. Bumrah', 'M. Siraj', 'H. Pandya', 'K. Yadav', 'A. Patel'],
-  },
-  AUS: {
-    batters: ['T. Head', 'M. Marsh', 'S. Smith', 'G. Maxwell', 'M. Stoinis', 'T. David', 'M. Wade', 'P. Cummins', 'M. Starc', 'A. Zampa', 'J. Hazlewood'],
-    bowlers: ['M. Starc', 'P. Cummins', 'J. Hazlewood', 'A. Zampa', 'G. Maxwell'],
-  },
-  ENG: {
-    batters: ['P. Salt', 'J. Buttler', 'W. Jacks', 'J. Bairstow', 'H. Brook', 'L. Livingstone', 'M. Ali', 'S. Curran', 'J. Archer', 'A. Rashid', 'M. Wood'],
-    bowlers: ['J. Archer', 'M. Wood', 'S. Curran', 'A. Rashid', 'L. Livingstone'],
-  },
-  NZ: {
-    batters: ['F. Allen', 'D. Conway', 'K. Williamson', 'D. Mitchell', 'G. Phillips', 'M. Chapman', 'M. Bracewell', 'M. Santner', 'T. Southee', 'L. Ferguson', 'T. Boult'],
-    bowlers: ['T. Boult', 'L. Ferguson', 'T. Southee', 'M. Santner', 'G. Phillips'],
-  },
-  PAK: {
-    batters: ['M. Rizwan', 'B. Azam', 'F. Zaman', 'U. Khan', 'I. Ahmed', 'S. Khan', 'I. Wasim', 'S. Afridi', 'N. Shah', 'H. Rauf', 'A. Ahmed'],
-    bowlers: ['S. Afridi', 'N. Shah', 'H. Rauf', 'S. Khan', 'I. Wasim'],
-  },
-  SA: {
-    batters: ['Q. de Kock', 'R. Hendricks', 'A. Markram', 'T. Stubbs', 'H. Klaasen', 'D. Miller', 'M. Jansen', 'K. Maharaj', 'K. Rabada', 'A. Nortje', 'T. Shamsi'],
-    bowlers: ['K. Rabada', 'A. Nortje', 'M. Jansen', 'K. Maharaj', 'T. Shamsi'],
-  },
-};
-
-// Fallbacks for fixtures whose team code has no entry in TEAM_LINEUPS.
-const DEFAULT_BATTERS = TEAM_LINEUPS.IND.batters;
-const DEFAULT_BOWLERS = TEAM_LINEUPS.AUS.bowlers;
+// Fallbacks for fixtures whose team code has no squad.
+const DEFAULT_BATTERS = playingXI(getTeam('IND')!).map((p) => p.short);
+const DEFAULT_BOWLERS = attackOf(getTeam('AUS')!).map((p) => p.short);
 
 function getLineupForInnings(teamA: string, teamB: string, innings: number) {
   const battingCode = innings === 1 ? teamA : teamB;
   const bowlingCode = innings === 1 ? teamB : teamA;
-  const batLineup = TEAM_LINEUPS[battingCode]?.batters ?? DEFAULT_BATTERS;
-  const bowlLineup = TEAM_LINEUPS[bowlingCode]?.bowlers ?? DEFAULT_BOWLERS;
-  return { batters: batLineup, bowlers: bowlLineup };
+  const battingTeam = getTeam(battingCode);
+  const bowlingTeam = getTeam(bowlingCode);
+  return {
+    batters: battingTeam ? playingXI(battingTeam).map((p) => p.short) : DEFAULT_BATTERS,
+    bowlers: bowlingTeam ? attackOf(bowlingTeam).map((p) => p.short) : DEFAULT_BOWLERS,
+  };
 }
 
-const MAX_OVERS_PER_INNINGS = 5;
+/** Length of the legacy demo fixtures; tournament matches carry their own `overs`. */
+const LEGACY_OVERS = 5;
 const BALLS_PER_OVER = 6;
 const WICKETS_PER_INNINGS = 10;
 
@@ -201,8 +180,12 @@ export function buildMomentum(input: {
   target: number | null;
   battingTeam: string;
   bowlingTeam: string;
+  /** Overs per innings; defaults to the legacy 5-over fixtures. */
+  maxOvers?: number;
+  /** Par run rate of the format, the first-innings yardstick. Defaults to the legacy 7.5. */
+  parRate?: number;
 }): Momentum {
-  const maxBalls = MAX_OVERS_PER_INNINGS * BALLS_PER_OVER;
+  const maxBalls = (input.maxOvers ?? LEGACY_OVERS) * BALLS_PER_OVER;
   let batting = 50;
 
   if (input.legalBalls === 0) {
@@ -217,7 +200,7 @@ export function buildMomentum(input: {
       batting = 50 + (input.runRate - requiredRate) * 6 - input.wickets * 3;
     }
   } else {
-    batting = 50 + (input.runRate - 7.5) * 5 - input.wickets * 4;
+    batting = 50 + (input.runRate - (input.parRate ?? 7.5)) * 5 - input.wickets * 4;
   }
 
   batting = Math.round(Math.min(92, Math.max(8, batting)));
@@ -278,6 +261,12 @@ export interface MatchRow {
   target: number | null;
   /** Highest seq used by earlier fixtures of this match id; keeps seq strictly increasing across loops. */
   seq_floor: number;
+  /** Overs per innings: 20 for a T20, 50 for an ODI, 5 for the legacy demo fixtures. */
+  overs: number;
+  format: MatchFormat;
+  gender: 'men' | 'women';
+  /** Competition id; null for the legacy demo fixtures, which loop forever. */
+  series: string | null;
 }
 
 interface LatestBall {
@@ -293,6 +282,10 @@ const DEFAULT_MATCH = (id: string): MatchRow => ({
   team_b: 'AUS',
   target: null,
   seq_floor: 0,
+  overs: LEGACY_OVERS,
+  format: 'T20',
+  gender: 'men',
+  series: null,
 });
 
 /** SQLite `datetime('now')` format (UTC), so inserted and defaulted timestamps are comparable. */
@@ -355,6 +348,8 @@ export function buildScorecard(
         target,
         battingTeam,
         bowlingTeam,
+        maxOvers: match.overs,
+        parRate: parRunRate(match.format, match.gender),
       }).batting
     );
   }
@@ -395,6 +390,8 @@ export function buildScorecard(
       target,
       battingTeam,
       bowlingTeam,
+      maxOvers: match.overs,
+      parRate: parRunRate(match.format, match.gender),
     }),
   };
 }
@@ -402,7 +399,9 @@ export function buildScorecard(
 export async function loadMatchRow(db: Db, matchId: string): Promise<MatchRow | null> {
   try {
     return await db
-      .prepare('SELECT id, current_innings, status, team_a, team_b, target, seq_floor FROM matches WHERE id = ?')
+      .prepare(
+        'SELECT id, current_innings, status, team_a, team_b, target, seq_floor, overs, format, gender, series FROM matches WHERE id = ?'
+      )
       .bind(matchId)
       .first<MatchRow>();
   } catch (err) {
@@ -412,8 +411,8 @@ export async function loadMatchRow(db: Db, matchId: string): Promise<MatchRow | 
     const row = await db
       .prepare('SELECT id, current_innings, status, team_a, team_b, target FROM matches WHERE id = ?')
       .bind(matchId)
-      .first<Omit<MatchRow, 'seq_floor'>>();
-    return row ? { ...row, seq_floor: 0 } : null;
+      .first<Omit<MatchRow, 'seq_floor' | 'overs' | 'format' | 'gender' | 'series'>>();
+    return row ? { ...row, seq_floor: 0, overs: LEGACY_OVERS, format: 'T20', gender: 'men', series: null } : null;
   }
 }
 
@@ -463,7 +462,7 @@ type DeliveryOutcome = Pick<BallRecord, 'runs' | 'extras' | 'extra_type' | 'is_w
 const WICKET_TYPES = ['caught', 'caught', 'bowled', 'lbw', 'run out', 'stumped'];
 const NO_BALL_BAT_RUNS = [0, 0, 1, 4];
 
-function pickDeliveryOutcome(rand: () => number = Math.random): DeliveryOutcome {
+export function pickDeliveryOutcome(profile: OutcomeProfile, rand: () => number = Math.random): DeliveryOutcome {
   const r = rand();
   const clean = (runs: number): DeliveryOutcome => ({
     runs,
@@ -472,13 +471,14 @@ function pickDeliveryOutcome(rand: () => number = Math.random): DeliveryOutcome 
     is_wicket: 0,
     wicket_type: null,
   });
-  if (r < 0.3) return clean(0);
-  if (r < 0.62) return clean(1);
-  if (r < 0.72) return clean(2);
-  if (r < 0.84) return clean(4);
-  if (r < 0.9) return clean(6);
-  if (r < 0.935) return { runs: 0, extras: 1, extra_type: 'wide', is_wicket: 0, wicket_type: null };
-  if (r < 0.955) {
+  let edge = profile.dot;
+  if (r < edge) return clean(0);
+  if (r < (edge += profile.one)) return clean(1);
+  if (r < (edge += profile.two)) return clean(2);
+  if (r < (edge += profile.four)) return clean(4);
+  if (r < (edge += profile.six)) return clean(6);
+  if (r < (edge += profile.wide)) return { runs: 0, extras: 1, extra_type: 'wide', is_wicket: 0, wicket_type: null };
+  if (r < (edge += profile.noball)) {
     const batRuns = NO_BALL_BAT_RUNS[Math.floor(rand() * NO_BALL_BAT_RUNS.length)];
     return { runs: batRuns, extras: 1, extra_type: 'noball', is_wicket: 0, wicket_type: null };
   }
@@ -497,7 +497,8 @@ function resetFixtureStatements(db: Db, matchId: string): Statement[] {
       .prepare(
         `UPDATE matches
          SET seq_floor = MAX(seq_floor, COALESCE((SELECT MAX(seq) FROM balls WHERE match_id = matches.id), 0)),
-             current_innings = 1, target = NULL, status = 'live', innings_summary = NULL
+             current_innings = 1, target = NULL, status = 'live', innings_summary = NULL,
+             result_text = NULL, score_a = NULL, score_b = NULL
          WHERE id = ?`
       )
       .bind(matchId),
@@ -514,6 +515,14 @@ interface EmitResult {
   matchCompleted: boolean;
   activatedMatchId: string | null;
   inningsSummary: InningsSummary | null;
+  format: MatchFormat;
+  /** True for tournament matches, which are played once; legacy demo fixtures loop. */
+  tournament: boolean;
+}
+
+/** Called when a completed tournament match leaves nothing upcoming, so the calendar can be extended. */
+export interface EmitHooks {
+  onNoUpcoming?: (db: Db) => Promise<void>;
 }
 
 /** Headline for a finished chase: team B chased the target, so it wins by wickets or loses by runs. */
@@ -530,6 +539,94 @@ function describeResult(match: MatchRow, chaseRuns: number, chaseWickets: number
   return 'Match Tied';
 }
 
+export interface SimulatedMatch {
+  balls: BallRecord[];
+  target: number;
+  resultText: string;
+  scoreA: string;
+  scoreB: string;
+  inningsSummary: InningsSummary;
+}
+
+/**
+ * Plays a whole match instantly with the same delivery model and end-of-innings rules as the live
+ * simulator. Used to give a fresh tournament a believable history of completed results.
+ */
+export function simulateMatch(
+  match: MatchRow,
+  commentary: (draft: BallRecord) => string | null,
+  rand: () => number = Math.random,
+  at: Date = new Date()
+): SimulatedMatch {
+  const profile = outcomeProfile(match.format, match.gender);
+  const maxBalls = match.overs * BALLS_PER_OVER;
+  const createdAt = formatDbTime(at);
+  const all: BallRecord[] = [];
+  let seq = match.seq_floor;
+  let target: number | null = null;
+  let scoreA = '';
+  let scoreB = '';
+  let lastSummary: InningsSummary | null = null;
+  let chase = { runs: 0, wickets: 0 };
+
+  for (const innings of [1, 2]) {
+    const { batters, bowlers } = getLineupForInnings(match.team_a, match.team_b, innings);
+    const balls: BallRecord[] = [];
+    let runs = 0;
+    let wickets = 0;
+    let legal = 0;
+    while (!(innings === 2 && target !== null && runs >= target) && legal < maxBalls && wickets < WICKETS_PER_INNINGS) {
+      const outcome = pickDeliveryOutcome(profile, rand);
+      const overNum = Math.floor(legal / BALLS_PER_OVER) + 1;
+      const legalInOver = legal % BALLS_PER_OVER;
+      seq += 1;
+      const ball: BallRecord = {
+        id: seq,
+        match_id: match.id,
+        seq,
+        innings,
+        over_num: overNum,
+        ball_in_over: outcome.extra_type ? legalInOver : legalInOver + 1,
+        batsman: resolveCreaseBatters(batters, balls).striker,
+        bowler: bowlers[(overNum - 1) % bowlers.length],
+        ...outcome,
+        commentary: null,
+        created_at: createdAt,
+      };
+      ball.commentary = commentary(ball);
+      balls.push(ball);
+      all.push(ball);
+      runs += ball.runs + ball.extras;
+      if (ball.is_wicket) wickets += 1;
+      if (!ball.extra_type) legal += 1;
+    }
+    const score = formatScore(runs, wickets, legal);
+    lastSummary = buildInningsSummary(innings, { runs, wickets, overs: oversFromLegal(legal) }, balls);
+    if (innings === 1) {
+      target = runs + 1;
+      scoreA = score;
+    } else {
+      scoreB = score;
+      chase = { runs, wickets };
+    }
+  }
+
+  const resultText = describeResult({ ...match, target }, chase.runs, chase.wickets);
+  return {
+    balls: all,
+    target: target ?? 1,
+    resultText,
+    scoreA,
+    scoreB,
+    inningsSummary: { ...lastSummary!, highlights: [resultText, ...lastSummary!.highlights.slice(0, 2)] },
+  };
+}
+
+/** "176/6 (19.4)" style line shown on score cards. */
+export function formatScore(runs: number, wickets: number, legalBalls: number): string {
+  return `${runs}/${wickets} (${oversFromLegal(legalBalls)})`;
+}
+
 /**
  * Bowls the next delivery. `initialCommentary` lets the caller store a deterministic line in the
  * same INSERT so the common (no-LLM) path needs no second write per ball.
@@ -537,7 +634,8 @@ function describeResult(match: MatchRow, chaseRuns: number, chaseWickets: number
 export async function emitNextBallD1(
   db: Db,
   matchId: string,
-  initialCommentary?: (draft: BallRecord) => string | null
+  initialCommentary?: (draft: BallRecord) => string | null,
+  hooks: EmitHooks = {}
 ): Promise<EmitResult> {
   const loaded = await loadMatchRow(db, matchId);
   if (!loaded) {
@@ -549,6 +647,22 @@ export async function emitNextBallD1(
   let { balls, latest } = await loadInningsState(db, matchId, innings);
   let matchReset = false;
   let inningsSummary: InningsSummary | null = null;
+
+  if (match.status === 'completed' && match.series) {
+    // A finished tournament match stays finished; only the legacy demo fixtures loop.
+    const scorecard = buildScorecard(match, innings, balls, latest);
+    return {
+      ball: null,
+      scorecard,
+      overCompleted: false,
+      matchReset: false,
+      matchCompleted: true,
+      activatedMatchId: null,
+      inningsSummary: null,
+      format: match.format,
+      tournament: true,
+    };
+  }
 
   if (match.status === 'completed') {
     await db.batch(resetFixtureStatements(db, matchId));
@@ -570,7 +684,7 @@ export async function emitNextBallD1(
   if (!matchReset) {
     const chaseWon = innings === 2 && match.target !== null && scorecard.runs >= match.target;
     const inningsEnded =
-      chaseWon || scorecard.legalBalls >= MAX_OVERS_PER_INNINGS * BALLS_PER_OVER || scorecard.wickets >= WICKETS_PER_INNINGS;
+      chaseWon || scorecard.legalBalls >= match.overs * BALLS_PER_OVER || scorecard.wickets >= WICKETS_PER_INNINGS;
 
     if (inningsEnded) {
       inningsSummary = buildInningsSummary(innings, scorecard, balls);
@@ -592,14 +706,29 @@ export async function emitNextBallD1(
           highlights: [resultText, ...inningsSummary.highlights.slice(0, 2)],
         };
 
+        const first = await db
+          .prepare(
+            `SELECT COALESCE(SUM(runs + extras), 0) AS runs, COALESCE(SUM(is_wicket), 0) AS wickets,
+                    COALESCE(SUM(CASE WHEN extra_type IS NULL THEN 1 ELSE 0 END), 0) AS legal
+             FROM balls WHERE match_id = ? AND innings = 1`
+          )
+          .bind(matchId)
+          .first<{ runs: number; wickets: number; legal: number }>();
+        const scoreA = formatScore(first?.runs ?? 0, first?.wickets ?? 0, first?.legal ?? 0);
+        const scoreB = formatScore(scorecard.runs, scorecard.wickets, scorecard.legalBalls);
         await db
-          .prepare("UPDATE matches SET status = 'completed', innings_summary = ? WHERE id = ?")
-          .bind(JSON.stringify(inningsSummary), matchId)
+          .prepare(
+            "UPDATE matches SET status = 'completed', innings_summary = ?, result_text = ?, score_a = ?, score_b = ? WHERE id = ?"
+          )
+          .bind(JSON.stringify(inningsSummary), resultText, scoreA, scoreB, matchId)
           .run();
 
-        const nextUpcoming = await db
-          .prepare("SELECT id FROM matches WHERE status = 'upcoming' ORDER BY created_at ASC LIMIT 1")
-          .first<{ id: string }>();
+        const nextUpcomingSql = "SELECT id FROM matches WHERE status = 'upcoming' ORDER BY created_at ASC, rowid ASC LIMIT 1";
+        let nextUpcoming = await db.prepare(nextUpcomingSql).first<{ id: string }>();
+        if (!nextUpcoming && match.series && hooks.onNoUpcoming) {
+          await hooks.onNoUpcoming(db);
+          nextUpcoming = await db.prepare(nextUpcomingSql).first<{ id: string }>();
+        }
 
         let activatedMatchId: string | null = null;
         if (nextUpcoming) {
@@ -615,13 +744,15 @@ export async function emitNextBallD1(
           matchCompleted: true,
           activatedMatchId,
           inningsSummary,
+          format: match.format,
+          tournament: match.series !== null,
         };
       }
     }
   }
 
   const nextSeq = scorecard.lastSeq + 1;
-  const outcome = pickDeliveryOutcome();
+  const outcome = pickDeliveryOutcome(outcomeProfile(match.format, match.gender));
   const overNum = Math.floor(scorecard.legalBalls / BALLS_PER_OVER) + 1;
   const legalInOver = scorecard.legalBalls % BALLS_PER_OVER;
   const ballInOver = outcome.extra_type ? legalInOver : legalInOver + 1;
@@ -682,6 +813,8 @@ export async function emitNextBallD1(
     matchCompleted: false,
     activatedMatchId: null,
     inningsSummary,
+    format: match.format,
+    tournament: match.series !== null,
   };
 }
 
@@ -728,18 +861,9 @@ export async function scoreOverPredictionsD1(
   return { actualRuns, actualBucket, scoredCount: pending.length };
 }
 
-export const ALL_PLAYER_NAMES: string[] = [
-  ...new Set(Object.values(TEAM_LINEUPS).flatMap((lineup) => lineup.batters)),
-];
+export const ALL_PLAYER_NAMES: string[] = [...new Set(TEAMS.flatMap((t) => t.squad.map((p) => p.short)))];
 
-export const TEAM_NAMES: Record<string, string> = {
-  IND: 'India',
-  AUS: 'Australia',
-  ENG: 'England',
-  NZ: 'New Zealand',
-  PAK: 'Pakistan',
-  SA: 'South Africa',
-};
+export const TEAM_NAMES: Record<string, string> = Object.fromEntries(TEAMS.map((t) => [t.code, t.name]));
 
 /**
  * match   – points in this match only.
