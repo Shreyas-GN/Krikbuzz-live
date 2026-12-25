@@ -32,7 +32,7 @@ import { MatchStatsTabs } from './components/MatchStatsTabs';
 import { MatchCommentary } from './components/MatchCommentary';
 import { AskMatch } from './components/AskMatch';
 import { PredictionPanel } from './components/PredictionPanel';
-import { PredictionDock } from './components/PredictionDock';
+import { PredictionSheet } from './components/PredictionSheet';
 import { LeaderboardTable } from './components/LeaderboardTable';
 import { ScopedLeaderboard } from './components/ScopedLeaderboard';
 import { LiveChat } from './components/LiveChat';
@@ -75,8 +75,7 @@ export function App() {
   const [route, go] = useRoute();
   const [selectedMatchId, setSelectedMatchId] = useState<string>(route.page === 'match' ? route.matchId : 'demo');
   const heroRef = useRef<HTMLDivElement>(null);
-  const predictStripRef = useRef<HTMLDivElement>(null);
-  const [stripVisible, setStripVisible] = useState(false);
+  const [predictOpen, setPredictOpen] = useState(false);
   const [fanShare, setFanShare] = useState<PickDistribution | null>(null);
   const headerRef = useRef<HTMLElement>(null);
   useScrollProgress(headerRef);
@@ -213,18 +212,6 @@ export function App() {
       window.clearInterval(timer);
     };
   }, [selectedMatchId, pickTarget.innings, pickTarget.over, predictions.length]);
-
-  // The mobile bar only appears once the full prediction strip has scrolled out of view.
-  useEffect(() => {
-    const el = predictStripRef.current;
-    if (!el || route.page !== 'matches') {
-      setStripVisible(false);
-      return undefined;
-    }
-    const observer = new IntersectionObserver(([entry]) => setStripVisible(entry.isIntersecting));
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [route.page]);
 
   /** Opening a tab brings its content to the top, just under the sticky header and tab bar. */
   function handleTabChange(tab: MatchTab) {
@@ -580,7 +567,7 @@ export function App() {
       compact
     />
   );
-  const predictionLocked = predictions.some(
+  const lockedPick = predictions.find(
     (p) => p.innings === pickTarget.innings && p.over_num === pickTarget.over
   );
   const predictFeatured = (
@@ -703,7 +690,7 @@ export function App() {
               <p className="kb-eyebrow mb-4">{today}</p>
               {scoreboard}
 
-              <div ref={predictStripRef} className="mt-6">
+              <div className="mt-6">
                 {predictFeatured}
               </div>
 
@@ -901,19 +888,19 @@ export function App() {
         )}
       </main>
 
-      <LiveStatusBar scorecard={scorecard} battingTeam={battingTeam} maxOvers={5} />
+      <LiveStatusBar
+        scorecard={scorecard}
+        battingTeam={battingTeam}
+        maxOvers={5}
+        predictOver={pickTarget.over}
+        lockedBucket={lockedPick?.bucket ?? null}
+        onPredict={() => setPredictOpen(true)}
+      />
 
       <AskMatch match={match} scorecard={scorecard} onAsk={handleAsk} />
-
-      {route.page === 'matches' && (
-
-        <PredictionDock over={pickTarget.over} locked={predictionLocked} stripVisible={stripVisible}>
-
-          {predictFeatured}
-
-        </PredictionDock>
-
-      )}
+      <PredictionSheet open={predictOpen} onClose={() => setPredictOpen(false)} over={pickTarget.over}>
+        {predictFeatured}
+      </PredictionSheet>
 
       <BottomNavigation active={activeNav} onChange={(key) => go(navPath(key))} />
 
