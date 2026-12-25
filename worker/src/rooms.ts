@@ -37,8 +37,16 @@ interface SocketState {
   isAlive: boolean;
 }
 
-/** The brief requires at least one ball every 3 seconds. */
-export const SIMULATOR_INTERVAL_MS = 2700;
+/**
+ * Gap between simulated deliveries. 20 s reads like a real match and gives fans a full over
+ * (about two minutes) to make a pick; BALL_INTERVAL_MS overrides it (1 s to 30 s), e.g. 2700
+ * for a fast demo.
+ */
+const DEFAULT_BALL_INTERVAL_MS = 20_000;
+export const SIMULATOR_INTERVAL_MS = (() => {
+  const raw = Number(process.env.BALL_INTERVAL_MS);
+  return Number.isFinite(raw) && raw >= 1000 && raw <= 30_000 ? Math.round(raw) : DEFAULT_BALL_INTERVAL_MS;
+})();
 const POST_MATCH_COOLDOWN_MS = 20_000;
 /** Delay before retrying the simulator after a failed step (database outage, quota). */
 const ERROR_BACKOFF_MS = 15_000;

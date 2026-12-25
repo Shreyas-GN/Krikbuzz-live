@@ -54,7 +54,8 @@ import { useScrollProgress } from './utils/useScrollProgress';
 import { matchPath, useRoute, type MatchTab } from './utils/useRoute';
 
 /** No live delivery for this long while a live match's socket is open => show the feed as paused. */
-const STALE_AFTER_MS = 12_000;
+// Must stay well above the server ball interval (default 20 s, max 30 s), or every gap reads as a stall.
+const STALE_AFTER_MS = 45_000;
 const HEARTBEAT_MS = 10_000;
 const DEAD_SOCKET_MS = 25_000;
 const MAX_BACKOFF_MS = 10_000;

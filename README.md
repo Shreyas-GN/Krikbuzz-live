@@ -10,7 +10,7 @@ Deployment target: one long-running Node process (API + WebSocket hub + simulato
 |---|---|
 | API | Hono on Node (`@hono/node-server`), routes in `worker/src/index.ts`, entry in `worker/src/main.ts` |
 | Realtime hub | One in-process `Room` per match (`worker/src/rooms.ts`) on the `ws` library: gap-free reconnect replay, heartbeat, slow-consumer drop |
-| Simulator | The `demo` room's timer bowls a ball every 2.7 s, forever, looping 5-over × 2-innings fixtures; other fixtures run only while someone watches |
+| Simulator | The `demo` room's timer bowls a ball every 20 s (`BALL_INTERVAL_MS`, default 20000), forever, looping 5-over × 2-innings fixtures; other fixtures run only while someone watches |
 | Storage | Turso / libSQL: users, matches, balls, predictions, chat. `worker/src/db.ts` is a thin adapter and a migration runner (`worker/migrations`, applied at startup, tracked in `_migrations`) |
 | AI | Gemini, then Groq if Gemini yields nothing (both optional keys). Every output is grounding-checked; without keys, deterministic fallbacks are used |
 | Client | React 19 + Vite + Tailwind 4 PWA (`frontend`), served by the same Node process in production |

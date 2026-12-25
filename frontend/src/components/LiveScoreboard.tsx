@@ -37,7 +37,7 @@ interface LiveScoreboardProps {
   onToggleSound: () => void;
 }
 
-const MAX_OVERS = 5;
+export const MAX_OVERS = 5;
 
 /** Hero scoreboard: score, overs, run rates, target and the batting side's momentum. */
 export function LiveScoreboard({
