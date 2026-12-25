@@ -1,5 +1,5 @@
 /**
- * Team identity for display. Mirrors worker/src/squads.ts (code, short name, name, colour) so the
+ * Team identity for display. Mirrors server/src/tournament/squads.ts (code, short name, name, colour) so the
  * UI can render a team before any request returns; the full squads still come from /api/teams/:code.
  */
 export interface TeamBrand {

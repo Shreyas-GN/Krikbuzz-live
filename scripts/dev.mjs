@@ -3,7 +3,7 @@ import { spawn, spawnSync } from 'node:child_process';
 
 const run = (cmd, cwd) => spawn(cmd, { cwd, shell: true, stdio: 'inherit' });
 
-const children = [run('npm run dev', 'worker'), run('npx vite', 'frontend')];
+const children = [run('npm run dev', 'server'), run('npx vite', 'frontend')];
 
 let stopping = false;
 const stop = (code = 0) => {

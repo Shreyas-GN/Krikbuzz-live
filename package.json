@@ -4,11 +4,11 @@
   "private": true,
   "scripts": {
     "build": "npm --prefix frontend run build",
-    "test": "npm --prefix worker test",
-    "typecheck": "npm --prefix worker run typecheck && npm --prefix frontend run typecheck",
+    "test": "npm --prefix server test",
+    "typecheck": "npm --prefix server run typecheck && npm --prefix frontend run typecheck",
     "dev": "node scripts/dev.mjs",
-    "dev:worker": "npm --prefix worker run dev",
+    "dev:server": "npm --prefix server run dev",
     "dev:web": "npm --prefix frontend run dev",
-    "start": "npm --prefix worker start"
+    "start": "npm --prefix server start"
   }
 }

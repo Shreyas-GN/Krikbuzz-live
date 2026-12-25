@@ -1,7 +1,7 @@
 import type { Ball, BatterCard, BowlerCard, MatchInfo, Scorecard } from '../types';
 // One implementation of batting/bowling aggregation, shared with the server.
-import { buildInningsInsights, buildPlayerCards } from '../../../worker/src/playerStats';
-import type { InningsInsights } from '../../../worker/src/playerStats';
+import { buildInningsInsights, buildPlayerCards } from '../../../shared/playerStats';
+import type { InningsInsights } from '../../../shared/playerStats';
 
 const TEAM_BATTERS: Record<string, string[]> = {
   IND: ['R. Sharma', 'Y. Jaiswal', 'V. Kohli', 'S. Yadav', 'R. Pant', 'H. Pandya', 'R. Jadeja', 'A. Patel', 'K. Yadav', 'J. Bumrah', 'M. Siraj'],

@@ -33,6 +33,7 @@ A built-in simulator bowls a ball every 20 seconds and loops through fixtures, s
 - [Configuration](#configuration)
 - [Feature status](#feature-status)
 - [Stack](#stack)
+- [Project structure](#project-structure)
 - [API reference](#api-reference)
 - [Testing](#testing)
 - [Deployment](#deployment)
@@ -83,18 +84,18 @@ One prediction per fan per over. The over locks when its first ball is bowled. P
 Needs Node.js 24 and npm. The AI and real-feed keys are optional.
 
 ```powershell
-cd worker; npm install; cd ..\frontend; npm install; cd ..
-copy worker\.env.example worker\.env
+cd server; npm install; cd ..\frontend; npm install; cd ..
+copy server\.env.example server\.env
 npm run dev
 ```
 
-Open http://localhost:5173. The API and WebSocket run on port 8787. Tables are created on first start, and data goes to `worker/data/krikbuzz.db`.
+Open http://localhost:5173. The API and WebSocket run on port 8787. Tables are created on first start, and data goes to `server/data/krikbuzz.db`.
 
 To serve the built app from the server alone: `npm run build`, `npm start`, then open http://localhost:8787.
 
 ## Test logins
 
-No account ships with a known password. The admin is created on first start from `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `worker/.env`, and skipped if `ADMIN_PASSWORD` is empty.
+No account ships with a known password. The admin is created on first start from `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `server/.env`, and skipped if `ADMIN_PASSWORD` is empty.
 
 | Role | Email | Password |
 |---|---|---|
@@ -103,7 +104,7 @@ No account ships with a known password. The admin is created on first start from
 
 ## Configuration
 
-Set in `worker/.env` locally or as host environment variables. Never commit real values.
+Set in `server/.env` locally or as host environment variables. Never commit real values.
 
 | Variable | Default | Purpose |
 |---|---|---|
@@ -146,11 +147,36 @@ One Node process serves the API, WebSocket feed, simulator and web app. Data is 
 
 | Piece | Technology | Location |
 |---|---|---|
-| API | Hono on Node | `worker/src/index.ts`, `worker/src/main.ts` |
-| Live feed and simulator | `ws`, one in-memory room per match | `worker/src/rooms.ts` |
-| Database | libSQL, migrations at startup | `worker/src/db.ts`, `worker/migrations` |
-| AI | Gemini, then Groq, then templates | `worker/src/ai.ts` |
+| API | Hono on Node | `server/src/index.ts`, `server/src/main.ts` |
+| Live feed and simulator | `ws`, one in-memory room per match | `server/src/match/rooms.ts` |
+| Database | libSQL, migrations at startup | `server/src/core/db.ts`, `server/migrations` |
+| AI | Gemini, then Groq, then templates | `server/src/integrations/ai.ts` |
 | Web app | React 19, Vite, Tailwind 4 | `frontend` |
+
+## Project structure
+
+```text
+.
+├── server/              Node API, WebSocket feed, simulator
+│   ├── src/
+│   │   ├── core/        database adapter, auth
+│   │   ├── match/       match logic, rooms, formats, news
+│   │   ├── tournament/  fixtures, standings, squads, stats
+│   │   ├── integrations/ AI providers, real cricket feed
+│   │   ├── index.ts     REST routes
+│   │   └── main.ts      boot
+│   ├── migrations/      numbered SQL files, applied at startup
+│   └── tests/
+├── frontend/            React app
+│   └── src/
+│       ├── components/  match, fans, tournament, layout, account, ui
+│       ├── utils/       hooks and helpers
+│       └── App.tsx
+├── shared/              pure code used by server and frontend
+├── docs/                assets, knowledge base, walkthrough notes
+├── scripts/dev.mjs      starts server and web app together
+└── Dockerfile
+```
 
 ## API reference
 
@@ -190,7 +216,7 @@ npm run typecheck
 Server tests run against a local libSQL file. Typecheck covers server and web app. Live Gemini checks are skipped without a key:
 
 ```powershell
-$env:GEMINI_API_KEY = "<your key>"; cd worker; npx vitest run tests/live-ai.test.ts
+$env:GEMINI_API_KEY = "<your key>"; cd server; npx vitest run tests/live-ai.test.ts
 ```
 
 Not covered: a remote Turso database, load behaviour, browser end-to-end flows.
@@ -203,7 +229,7 @@ turso db show krikbuzz --url
 turso db tokens create krikbuzz
 npm run build
 docker build -t krikbuzz .
-docker run -p 8787:8787 --env-file worker/.env krikbuzz
+docker run -p 8787:8787 --env-file server/.env krikbuzz
 ```
 
 Set `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `JWT_SECRET` and `ADMIN_PASSWORD` on the host. Migrations run on startup. Use an always-on host: on one that sleeps idle services, the simulator pauses until the next request.

@@ -42,16 +42,22 @@ Rooms are in memory, so there is exactly one server instance. See Decisions.
 
 ## Modules
 
-| File | Owns |
+Server code is in `server/src`, grouped by what it is about, not by file type.
+
+| Path | Owns |
 |---|---|
 | `main.ts` | Boot: migrations, admin seed, tournament seed, HTTP and WS server |
 | `index.ts` | REST routes, JWT guards, throttles |
-| `rooms.ts` | Per-match sockets, replay, simulator timer, chat. Database writes are serialised per room |
-| `matchLogic.ts` | Ball generation, scorecard, prediction scoring, leaderboards |
-| `ai.ts` | Provider calls and the checks on their output |
-| `tournament.ts`, `series.ts`, `squads.ts` | Fixtures, standings, squads |
-| `realFeed.ts` | Real fixtures and the 20-minute cache |
-| `db.ts` | Database adapter and migration runner |
+| `core/db.ts` | Database adapter and migration runner |
+| `core/auth.ts` | Token signing, role guards, admin seeding |
+| `match/rooms.ts` | Per-match sockets, replay, simulator timer, chat. Database writes are serialised per room |
+| `match/matchLogic.ts` | Ball generation, scorecard, prediction scoring, leaderboards |
+| `match/formats.ts`, `match/news.ts` | Format rules and pacing, auto-written news and archives |
+| `tournament/` | `tournament.ts` fixtures, `series.ts` standings, `squads.ts` teams and players, `tournamentStats.ts` leaders |
+| `integrations/ai.ts` | Provider calls and the checks on their output |
+| `integrations/realFeed.ts` | Real fixtures and the 20-minute cache |
+
+`shared/` at the repo root holds pure, dependency-free code used by both the server and the web app: `winProbability.ts` and `playerStats.ts`. Nothing in it may import from `server/` or `frontend/`.
 
 ## Flows
 
@@ -79,7 +85,7 @@ Rooms are in memory, so there is exactly one server instance. See Decisions.
 
 Scorecards, standings, news and leaderboards are computed from `balls` and `predictions` on request. No running total is stored.
 
-Schema changes go in a new numbered file in `worker/migrations`. Never edit an applied one.
+Schema changes go in a new numbered file in `server/migrations`. Never edit an applied one.
 
 ## Decisions
 
