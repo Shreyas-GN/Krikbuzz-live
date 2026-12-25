@@ -1,0 +1,22 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+data/
+*.db
+*.db-wal
+*.db-shm
+.DS_Store
+
+
+.dev.vars
+.wrangler/
+
+# Local tooling that is not part of the app
+.claude/
+.agents/
+skills-lock.json
+
+.vercel/
+*.log
