@@ -1,9 +1,25 @@
-const CACHE_NAME = 'krikbuzz-live-v1';
+const CACHE_NAME = 'krikbuzz-live-v2';
 const APP_SHELL = ['/', '/index.html', '/manifest.webmanifest'];
+
+/**
+ * Caches the page plus every hashed script, stylesheet and font it references, so a fan who loaded the
+ * app once can reopen it offline even if the service worker only took control after those files loaded.
+ * Asset names are read from the built index.html, because Vite hashes them on every build.
+ */
+async function precacheShell(cache) {
+  await cache.addAll(APP_SHELL);
+  const html = await (await fetch('/index.html')).text();
+  const assets = new Set(html.match(/\/assets\/[^"')\s]+/g) || []);
+  for (const sheet of [...assets].filter((a) => a.endsWith('.css'))) {
+    const css = await (await fetch(sheet)).text();
+    for (const font of css.match(/\/assets\/[^"')\s]+\.woff2/g) || []) assets.add(font);
+  }
+  await Promise.allSettled([...assets].map((asset) => cache.add(asset)));
+}
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)).then(() => self.skipWaiting())
+    caches.open(CACHE_NAME).then(precacheShell).then(() => self.skipWaiting())
   );
 });
 

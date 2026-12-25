@@ -54,4 +54,14 @@ export const oversFor = (format: PlayedFormat): number => FORMAT_SPECS[format].o
 export const outcomeProfile = (format: string, gender: Gender): OutcomeProfile => specFor(format).profile[gender];
 export const parRunsPerBall = (format: string, gender: Gender): number => specFor(format).parRunsPerBall[gender];
 export const parRunRate = (format: string, gender: Gender): number => parRunsPerBall(format, gender) * 6;
+/**
+ * The always-live demo match the brief requires: at least one delivery every 3 s, looping forever.
+ * The timer reschedules after each database write, so the real gap is this value plus write latency;
+ * 2 s leaves a full second of headroom against a slow remote database.
+ */
+export const DEMO_MATCH_ID = 'demo';
+export const DEMO_BALL_INTERVAL_MS = 2_000;
+/** Pause between the delivery that ends the demo match and the one that starts the next loop. */
+export const DEMO_RESTART_DELAY_MS = 250;
+
 export const ballIntervalFor = (format: string): number => specFor(format).ballIntervalMs;

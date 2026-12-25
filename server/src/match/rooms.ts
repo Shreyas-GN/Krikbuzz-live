@@ -8,7 +8,7 @@
  */
 import type { WebSocket } from 'ws';
 import type { Db } from '../core/db.js';
-import { ballIntervalFor } from './formats.js';
+import { ballIntervalFor, DEMO_BALL_INTERVAL_MS, DEMO_MATCH_ID, DEMO_RESTART_DELAY_MS } from './formats.js';
 import { extendFixtures } from '../tournament/tournament.js';
 import {
   computeScorecardD1,
@@ -51,6 +51,9 @@ const BALL_INTERVAL_OVERRIDE_MS = (() => {
 })();
 /** Gap between deliveries: BALL_INTERVAL_MS if set, otherwise the format's own pace (T20 20 s, ODI 10 s). */
 export const ballIntervalMs = (format: string): number => BALL_INTERVAL_OVERRIDE_MS ?? ballIntervalFor(format);
+/** The demo match ignores BALL_INTERVAL_MS: its pace is part of the public contract. */
+export const deliveryDelayMs = (matchId: string, format: string): number =>
+  matchId === DEMO_MATCH_ID ? DEMO_BALL_INTERVAL_MS : ballIntervalMs(format);
 const POST_MATCH_COOLDOWN_MS = 20_000;
 /** Delay before retrying the simulator after a failed step (database outage, quota). */
 const ERROR_BACKOFF_MS = 15_000;
@@ -64,7 +67,7 @@ const MAX_SOCKET_BUFFER_BYTES = 1_000_000;
 const HEARTBEAT_MS = 30_000;
 const WATCHDOG_MS = 60_000;
 /** Live match ids used when no tournament is running (tests and a database without a calendar). */
-const LEGACY_LIVE_MATCH_ID = 'demo';
+const LEGACY_LIVE_MATCH_ID = DEMO_MATCH_ID;
 const SIMULATED_MATCH_IDS = new Set(['demo', 'eng-nz', 'pak-sa']);
 
 /** Boundaries and wickets get an LLM rewrite; routine deliveries keep the template line. */
@@ -301,10 +304,12 @@ export class Room implements MatchRoomApi {
 
   private async tick(): Promise<void> {
     this.timer = null;
-    let nextDelay = ballIntervalMs('T20');
+    const isDemo = this.matchId === DEMO_MATCH_ID;
+    let nextDelay = deliveryDelayMs(this.matchId, 'T20');
     try {
       const res = await this.step();
-      nextDelay = res.matchCompleted ? POST_MATCH_COOLDOWN_MS : ballIntervalMs(res.format);
+      const cooldown = isDemo ? DEMO_RESTART_DELAY_MS : POST_MATCH_COOLDOWN_MS;
+      nextDelay = res.matchCompleted ? cooldown : deliveryDelayMs(this.matchId, res.format);
     } catch (err) {
       logError('sim_step_failed', { matchId: this.matchId, err: String(err) });
       // Failing writes must not be retried every ball: back off, keep serving reads.

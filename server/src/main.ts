@@ -22,7 +22,8 @@ import { createDb, migrate } from './core/db.js';
 import { app } from './index.js';
 import { Registry } from './match/rooms.js';
 import { fallbackBallCommentary } from './integrations/ai.js';
-import { resolveLiveMatch, seedTournament } from './tournament/tournament.js';
+import { ensureDemoMatch, resolveLiveMatch, seedTournament } from './tournament/tournament.js';
+import { DEMO_MATCH_ID } from './match/formats.js';
 
 const MATCH_ID_PATTERN = /^[a-z0-9][a-z0-9_-]{0,63}$/i;
 const MAX_WS_PAYLOAD_BYTES = 1024;
@@ -55,8 +56,10 @@ async function main(): Promise<void> {
     GROQ_MODEL: process.env.GROQ_MODEL,
   });
   await seedTournament(db, fallbackBallCommentary);
+  await ensureDemoMatch(db);
   const liveMatchId = await resolveLiveMatch(db);
-  const rooms = new Registry(db, ai, liveMatchId ? [liveMatchId] : undefined);
+  // The demo match is always live alongside the tournament's current fixture.
+  const rooms = new Registry(db, ai, liveMatchId ? [DEMO_MATCH_ID, liveMatchId] : [DEMO_MATCH_ID]);
   rooms.start();
 
   const baseEnv: AppEnv = {

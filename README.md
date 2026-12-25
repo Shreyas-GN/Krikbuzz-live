@@ -21,7 +21,7 @@ A live cricket match centre. Scores, commentary and win probability update on th
 
 ---
 
-A built-in simulator bowls a ball every 20 seconds and loops through fixtures, so a live match is always on. Real fixtures from CricketData.org have their own page.
+Two simulated matches are always on. The match with id `demo` bowls a ball every 2 seconds (the brief asks for at least one every 3) and replays forever. The tournament's current fixture bowls every 20 seconds, which leaves fans a full over to make a pick. Real fixtures from CricketData.org have their own page.
 
 ## Contents
 
@@ -52,7 +52,8 @@ A built-in simulator bowls a ball every 20 seconds and loops through fixtures, s
 - "Ask the match": answers come only from recorded match data, and anything it can't know is refused.
 - Auto-written news, archives of finished matches, standings, teams, squads and player pages.
 - Reconnects after a dropped connection and fills in the balls you missed.
-- Installable as a phone app (PWA).
+- An AI summary with three highlights when an innings ends. The facts come from the stored balls; the AI only rewrites them and is rejected if it changes a number.
+- Installable as a phone app (PWA). Once opened online, it reopens offline and shows the last scorecard it saw.
 
 ## Prediction game
 
@@ -114,7 +115,7 @@ Set in `server/.env` locally or as host environment variables. Never commit real
 | `ADMIN_EMAIL` | `admin@krikbuzz.live` | Admin account email |
 | `ADMIN_PASSWORD` | none | Creates the admin account |
 | `PORT` | `8787` | HTTP and WebSocket port |
-| `BALL_INTERVAL_MS` | `20000` | Simulator pace. `2700` suits a fast demo |
+| `BALL_INTERVAL_MS` | `20000` | Pace of tournament matches. The `demo` match ignores it and always bowls every 2 s |
 | `TRUST_PROXY` | off | `1` only behind a proxy that sets `X-Forwarded-For` |
 | `GEMINI_API_KEY` | none | AI commentary, moderation, Ask phrasing |
 | `GROQ_API_KEY` | none | Backup AI provider |
@@ -125,7 +126,9 @@ Set in `server/.env` locally or as host environment variables. Never commit real
 
 | Feature | Status |
 |---|---|
-| Simulator, live feed, reconnect replay | Working, tested |
+| Simulator, live feed, reconnect replay | Working, tested. `demo` bowls every 2 s, with a test |
+| AI innings summary (3 highlights) | Working, tested. Template text without an AI key |
+| PWA, offline scorecard | Working. Checked in Chrome by stopping the server and reloading |
 | Predictions, scoring, leaderboards | Working, tested |
 | Chat and moderation | Working. Blocklist only without an AI key |
 | AI commentary and Ask | Working. Templates without an AI key |

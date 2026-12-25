@@ -266,7 +266,8 @@ export function App() {
         setChatMessages(chatRes.messages);
       } catch (err) {
         const cached = loadOfflineSnapshot();
-        if (cached && !cancelled && (selectedMatchId === 'demo' || !selectedMatchId)) {
+        // Offline: show the last scorecard this device saw, if it is for the match being opened.
+        if (cached && !cancelled && (!selectedMatchId || cached.match?.id === selectedMatchId)) {
           setMatch(cached.match);
           setScorecard(cached.scorecard);
           setBalls(cached.balls);
