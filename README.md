@@ -1,97 +1,86 @@
+<div align="center">
+
+<img src="docs/assets/logo.svg" alt="Krikbuzz Live logo" width="120" height="120">
+
 # Krikbuzz Live
 
-A live cricket match centre where every ball appears the moment it is bowled, and fans can predict, chat and ask questions while they watch.
+**Every ball, the moment it is bowled.**
+
+A live cricket match centre. Scores, commentary and win probability update on their own, and fans can predict each over, chat, and ask questions about the match.
+
+[![CI](https://github.com/Shreyas-GN/Krikbuzz-live/actions/workflows/ci.yml/badge.svg)](https://github.com/Shreyas-GN/Krikbuzz-live/actions/workflows/ci.yml)
+![Node 24](https://img.shields.io/badge/node-24-3c873a?logo=nodedotjs&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178c6?logo=typescript&logoColor=white)
+![React 19](https://img.shields.io/badge/React-19-20232a?logo=react&logoColor=61dafb)
+![Turso](https://img.shields.io/badge/database-Turso%20libSQL-4ff8d2?labelColor=0b0b0e)
+[![License: MIT](https://img.shields.io/badge/license-MIT-e3ae00)](LICENSE)
+
+[Features](#features) · [Getting started](#getting-started) · [API](#api-reference) · [Architecture](ARCHITECTURE.md) · [Contributing](CONTRIBUTING.md)
+
+</div>
+
+---
+
+A built-in simulator bowls a ball every 20 seconds and loops through fixtures, so a live match is always on. Real fixtures from CricketData.org have their own page.
 
 ## Contents
 
-1. [What it is](#what-it-is)
-2. [Who it is for](#who-it-is-for)
-3. [What you can do](#what-you-can-do)
-4. [The prediction game](#the-prediction-game)
-5. [Tour of the app](#tour-of-the-app)
-6. [Getting started](#getting-started)
-7. [Test logins](#test-logins)
-8. [Configuration](#configuration)
-9. [Feature status](#feature-status)
-10. [How it is built](#how-it-is-built)
-11. [API reference](#api-reference)
-12. [Testing](#testing)
-13. [Deployment](#deployment)
-14. [Troubleshooting](#troubleshooting)
-15. [Known limits](#known-limits)
-16. [Design questions answered](#design-questions-answered)
-17. [AI usage log](#ai-usage-log)
-18. [Repository layout](#repository-layout)
+- [Features](#features)
+- [Prediction game](#prediction-game)
+- [Pages](#pages)
+- [Getting started](#getting-started)
+- [Test logins](#test-logins)
+- [Configuration](#configuration)
+- [Feature status](#feature-status)
+- [Stack](#stack)
+- [API reference](#api-reference)
+- [Testing](#testing)
+- [Deployment](#deployment)
+- [Troubleshooting](#troubleshooting)
+- [Known limits](#known-limits)
+- [Design notes](#design-notes)
+- [AI usage log](#ai-usage-log)
+- [Contributing and license](#contributing-and-license)
 
-## What it is
+## Features
 
-Krikbuzz Live is a mobile-first website for following cricket as it happens. Open it and you see a scoreboard that updates by itself, ball-by-ball commentary, a scorecard, win probability, and the other fans watching the same match.
+- Live scoreboard, ball-by-ball commentary, scorecard, statistics and over-by-over views.
+- Win probability bar.
+- Over predictions with leaderboards for one match, all matches, or longest streak.
+- Live chat. Abusive messages are blocked.
+- "Ask the match": answers come only from recorded match data, and anything it can't know is refused.
+- Auto-written news, archives of finished matches, standings, teams, squads and player pages.
+- Reconnects after a dropped connection and fills in the balls you missed.
+- Installable as a phone app (PWA).
 
-It also turns watching into something you play. Before each over starts, you guess how many runs it will bring. A leaderboard ranks everyone, so friends can compare who reads the game best.
+## Prediction game
 
-The demo match never ends: a built-in simulator bowls a ball every 20 seconds and loops through fixtures, so there is always something live to see. Real fixtures and scores from CricketData.org sit on their own page.
+Before an over starts, pick a run range. In T20 the ranges are `0-5`, `6-10` and `11+`. Each format has its own three.
 
-## Who it is for
-
-- Fans who want a fast, clean scoreboard on their phone without ads or clutter.
-- Friend groups who like a friendly guessing game during a match.
-- Anyone who wants to ask a quick question ("who is top scorer?", "what is the required run rate?") and get an answer they can trust.
-- Match admins who need to see how many people are using the app and nudge a demo match along.
-
-## What you can do
-
-| If you want to... | Use... |
+| Your pick | Points |
 |---|---|
-| See the score right now | The home page scoreboard, which updates without refreshing |
-| Follow every delivery | Commentary tab, one short line per ball |
-| Dig into the match | Scorecard, statistics and over-by-over tabs |
-| Know who is winning | The win probability bar |
-| Guess an over's runs | Predict tab (needs a free account) |
-| See who is ahead | Leaderboard for this match, all matches, or longest streak |
-| Talk to other fans | Live chat (needs an account; abusive messages are blocked) |
-| Ask about the match | "Ask the match", answered only from recorded match data |
-| Read the story of a match | News page, auto-written from what happened |
-| Look back | Archives of completed matches |
-| Check tournaments | Standings, teams, squads and player pages |
-| Keep going after a dropped connection | Nothing. The app reconnects and fills in any balls you missed |
+| Matches the over | 10 |
+| One range away | 3 |
+| Further off | 0 |
 
-You can install it on a phone's home screen, since it is a progressive web app.
+One prediction per fan per over. The over locks when its first ball is bowled. Points are awarded when it ends.
 
-## The prediction game
+## Pages
 
-Pick a run range for an upcoming over. Each format has its own three ranges. In T20 they are `0-5`, `6-10` and `11+`.
-
-| Result | Points |
+| Address | Page |
 |---|---|
-| Your range matches the over | 10 |
-| Your range is one step away | 3 |
-| Anything else | 0 |
-
-Rules: one prediction per fan per over, and an over locks as soon as its first ball is bowled. Points are awarded when the over ends. The leaderboard can rank this match, every match, or the longest run of consecutive scoring predictions.
-
-## Tour of the app
-
-Every screen has its own web address, so you can share a link to a match tab and the back button behaves.
-
-| Address | What you see |
-|---|---|
-| `#/` | The featured live match (scoreboard, latest commentary, Ask, prediction, top-5 leaderboard, chat preview), then all matches grouped Live, Upcoming and Results |
-| `#/match/:id/:tab` | The match centre. Tabs: `overview` (default), `commentary`, `scorecard`, `statistics`, `overs`, `predict`, `leaderboard`, `chat` |
+| `#/` | Featured live match, then all matches grouped Live, Upcoming, Results |
+| `#/match/:id/:tab` | Match centre. Tabs: `overview` (default), `commentary`, `scorecard`, `statistics`, `overs`, `predict`, `leaderboard`, `chat` |
 | `#/leaderboard` | Prediction leaderboard with a match picker |
 | `#/series` | Points table and series leaders |
-| `#/news` | Auto-written match stories |
-| `#/archives` | Completed matches, paginated |
-| `#/real` | Real fixtures and scores from CricketData.org |
-| `#/admin` | Admin console (admin accounts only) |
+| `#/news` | Match stories |
+| `#/archives` | Completed matches |
+| `#/real` | Real fixtures (CricketData.org) |
+| `#/admin` | Admin console |
 
 ## Getting started
 
-### Requirements
-
-- Node.js 24 (the Dockerfile uses `node:24-slim`) and npm.
-- Nothing else for a local run. The database is a local SQLite file, and the AI and real-feed keys are optional.
-
-### Run it locally
+Needs Node.js 24 and npm. The AI and real-feed keys are optional.
 
 ```powershell
 cd worker; npm install; cd ..\frontend; npm install; cd ..
@@ -99,99 +88,97 @@ copy worker\.env.example worker\.env
 npm run dev
 ```
 
-Then open http://localhost:5173. The API and WebSocket listen on port 8787 and the web app on 5173. Database tables are created automatically on first start, and data is stored in `worker/data/krikbuzz.db`.
+Open http://localhost:5173. The API and WebSocket run on port 8787. Tables are created on first start, and data goes to `worker/data/krikbuzz.db`.
 
-To serve the finished app from the server alone, run `npm run build`, then `npm start`, and open http://localhost:8787.
+To serve the built app from the server alone: `npm run build`, `npm start`, then open http://localhost:8787.
 
 ## Test logins
 
-Nothing ships with a known password. The admin account is created on first start from `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `worker/.env`, and is skipped when `ADMIN_PASSWORD` is empty.
+No account ships with a known password. The admin is created on first start from `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `worker/.env`, and skipped if `ADMIN_PASSWORD` is empty.
 
 | Role | Email | Password |
 |---|---|---|
-| Admin | `admin@krikbuzz.live` | The `ADMIN_PASSWORD` you set (the example file uses `change-me-strong-password`) |
-| Fan | Any address | Sign up in the app, 6 to 128 characters. Signup always creates a fan |
-
-These are for local testing. Use a real password for anything deployed.
+| Admin | `admin@krikbuzz.live` | Your `ADMIN_PASSWORD` (`change-me-strong-password` in the example file) |
+| Fan | Any | Sign up in the app. Signup always creates a fan |
 
 ## Configuration
 
-Set these in `worker/.env` locally, or as environment variables on the host. Never commit real values.
+Set in `worker/.env` locally or as host environment variables. Never commit real values.
 
-| Variable | Required | Default | Purpose |
-|---|---|---|---|
-| `TURSO_DATABASE_URL` | Yes | `file:./data/krikbuzz.db` | Database location. Use a `libsql://` URL in production |
-| `TURSO_AUTH_TOKEN` | Production | none | Token for the hosted database |
-| `JWT_SECRET` | Yes | none | Signs login tokens. At least 16 random characters |
-| `ADMIN_EMAIL` | No | `admin@krikbuzz.live` | Email of the admin account |
-| `ADMIN_PASSWORD` | No | none | Creates the admin account. No default exists |
-| `PORT` | No | `8787` | HTTP and WebSocket port |
-| `BALL_INTERVAL_MS` | No | `20000` | Time between simulated balls. Use `2700` for a fast demo |
-| `TRUST_PROXY` | No | off | Set to `1` only behind a reverse proxy that sets `X-Forwarded-For` |
-| `GEMINI_API_KEY` | No | none | Enables AI commentary, moderation and Q&A phrasing |
-| `GROQ_API_KEY` | No | none | Backup AI provider if Gemini returns nothing |
-| `GROQ_MODEL` | No | `openai/gpt-oss-20b`, then `openai/gpt-oss-120b` | Groq model to try first |
-| `CRICKETDATA_API_KEY` | No | none | Enables the real fixtures page |
+| Variable | Default | Purpose |
+|---|---|---|
+| `TURSO_DATABASE_URL` | `file:./data/krikbuzz.db` | Database. Use a `libsql://` URL in production |
+| `TURSO_AUTH_TOKEN` | none | Required for a hosted database |
+| `JWT_SECRET` | none | Required. 16+ random characters |
+| `ADMIN_EMAIL` | `admin@krikbuzz.live` | Admin account email |
+| `ADMIN_PASSWORD` | none | Creates the admin account |
+| `PORT` | `8787` | HTTP and WebSocket port |
+| `BALL_INTERVAL_MS` | `20000` | Simulator pace. `2700` suits a fast demo |
+| `TRUST_PROXY` | off | `1` only behind a proxy that sets `X-Forwarded-For` |
+| `GEMINI_API_KEY` | none | AI commentary, moderation, Ask phrasing |
+| `GROQ_API_KEY` | none | Backup AI provider |
+| `GROQ_MODEL` | `openai/gpt-oss-20b`, then `openai/gpt-oss-120b` | Model to try first |
+| `CRICKETDATA_API_KEY` | none | Real fixtures page |
 
 ## Feature status
 
 | Feature | Status |
 |---|---|
-| Live simulator (demo match, forever) | Working, tested |
-| Live feed with automatic catch-up after a dropped connection | Working, tested |
-| Over predictions, scoring and leaderboards | Working, tested |
-| Fan chat with rate limit and moderation | Working. Falls back to a word blocklist without an AI key |
-| AI commentary and "Ask the match" | Working. Template-based without an AI key |
+| Simulator, live feed, reconnect replay | Working, tested |
+| Predictions, scoring, leaderboards | Working, tested |
+| Chat and moderation | Working. Blocklist only without an AI key |
+| AI commentary and Ask | Working. Templates without an AI key |
 | Win probability, news, archives, standings | Working |
-| T20 and ODI tournaments, squads, team and player pages | Working |
-| Real fixtures (CricketData.org) | Working with a key, returns 503 without one |
+| T20 and ODI tournaments, squads, players | Working |
+| Real fixtures | Working with a key, 503 without |
 | Admin console | Working |
-| More than one server instance | Not supported, see [Known limits](#known-limits) |
-| Load testing at 100,000 fans | Not done. The scaling notes are reasoning, not measurements |
-| Browser end-to-end tests | Not written. The UI was checked by hand |
+| Multiple server instances | Not supported |
+| Load test at 100,000 fans | Not done |
+| Browser end-to-end tests | Not written. UI checked by hand |
 
-## How it is built
+## Stack
 
-One Node server does everything: the API, the live feed, the simulator and the web app. Data lives in a Turso (SQLite-compatible) database. The browser app is React with Vite and Tailwind.
+One Node process serves the API, WebSocket feed, simulator and web app. Data is in Turso (libSQL). See [ARCHITECTURE.md](ARCHITECTURE.md) for the data model and trade-offs.
 
-| Piece | Technology | Where |
+<div align="center">
+<img src="docs/assets/architecture.svg" alt="Architecture diagram: browser, one Node process, Turso database, optional AI and cricket feed" width="900">
+</div>
+
+| Piece | Technology | Location |
 |---|---|---|
-| API | Hono on Node | `worker/src/index.ts`, entry `worker/src/main.ts` |
-| Live feed | WebSockets (`ws`), one in-memory room per match | `worker/src/rooms.ts` |
-| Simulator | Timer inside the demo room | `worker/src/rooms.ts` |
-| Database | Turso / libSQL, migrations run at startup | `worker/src/db.ts`, `worker/migrations` |
-| AI | Gemini, then Groq, then plain templates | `worker/src/ai.ts` |
-| Web app | React 19, Vite, Tailwind 4, installable PWA | `frontend` |
-
-Run exactly one server instance. The simulator and rooms live in memory, so two instances would each bowl their own balls. The diagram, data model and trade-offs are in [ARCHITECTURE.md](ARCHITECTURE.md).
+| API | Hono on Node | `worker/src/index.ts`, `worker/src/main.ts` |
+| Live feed and simulator | `ws`, one in-memory room per match | `worker/src/rooms.ts` |
+| Database | libSQL, migrations at startup | `worker/src/db.ts`, `worker/migrations` |
+| AI | Gemini, then Groq, then templates | `worker/src/ai.ts` |
+| Web app | React 19, Vite, Tailwind 4 | `frontend` |
 
 ## API reference
 
 | Method / path | Auth | Notes |
 |---|---|---|
 | `GET /api/health` | – | `{ "status": "ok" }` |
-| `POST /api/auth/signup`, `POST /api/auth/login` | – | `{ token, user }`; signup always creates a `fan`; password 6–128 chars; 5 failed logins / 10 min / IP+email → 429 (per process) |
-| `GET /api/matches` | – | matches with live scorecard (`lastSeq`, `lastBallAt`, `momentumTrail`, …); cached 1 s |
-| `GET /api/matches/:id` | – | `{ match }` (404 if unknown) |
+| `POST /api/auth/signup`, `POST /api/auth/login` | – | `{ token, user }`. Password 6–128 chars. 5 failed logins per 10 min per IP+email returns 429 |
+| `GET /api/matches` | – | Matches with live scorecard. Cached 1 s |
+| `GET /api/matches/:id` | – | `{ match }`, 404 if unknown |
 | `GET /api/matches/:id/balls?since=<seq>` | – | `{ balls }` with `seq > since`, ascending |
-| `WS /ws?matchId=<id>&since=<seq>` | – | replays missed balls in order, then live; messages: `ball` (increasing integer `seq`), `snapshot`, `commentary`, `chat`, `leaderboard_update`, `innings_summary`, `match_reset`, `match_completed`; `ping` → `pong` |
-| `POST /api/matches/:id/predictions` | fan | `{ innings, over, bucket }`, bucket `0-5` / `6-10` / `11+`; 409 if the over started or already predicted |
-| `GET /api/matches/:id/leaderboard` | – | ranked totals |
-| `POST /api/matches/:id/chat` | fan | `{ text }`; 429 after 5 per 10 s per user; 422 when moderation blocks |
-| `POST /api/matches/:id/ask` | – | `{ answer }`; 20 questions / min / IP |
-| `POST /api/matches/:id/simulate` | admin | bowls one extra ball |
-| `GET /api/news` | – | auto-written stories (results, 25+ run knocks, 3+ wicket spells, live scores), newest first; every line is built from recorded balls |
-| `GET /api/archives?page=&pageSize=` | – | completed matches with result and top performers, newest first; `pageSize` 1–25, bad paging is 400 |
-| `POST /api/matches/:id/view` | – | counts one view per visitor per match per 30 min (per process); `{ views, counted }` |
-| `GET /api/real/matches` | – | real fixtures, live scores and results from CricketData.org (`{ matches, fetchedAt, stale }`); 503 when `CRICKETDATA_API_KEY` is unset, 502 when the provider is down and nothing is cached |
-| `GET /api/series` | – | points table and series leaders |
-| `GET /api/competitions`, `GET /api/teams`, `GET /api/teams/:code`, `GET /api/teams/:code/players/:slug`, `GET /api/players` | – | tournament, squad and player data |
-| `GET /api/matches/:id/chat` | – | recent chat messages |
-| `GET /api/matches/:id/predictions` | fan | the caller's own predictions |
-| `GET /api/matches/:id/predictions/distribution` | – | how fans split across the ranges for an over |
-| `GET /api/admin/stats` | admin | real totals (users, predictions, chat, balls, matches) and connected sockets per match room |
+| `WS /ws?matchId=<id>&since=<seq>` | – | Replays missed balls, then live. Messages: `ball`, `snapshot`, `commentary`, `chat`, `leaderboard_update`, `innings_summary`, `match_reset`, `match_completed`. `ping` gets `pong` |
+| `POST /api/matches/:id/predictions` | fan | `{ innings, over, bucket }`. 409 if the over started or is already predicted. 400 if the bucket doesn't fit the match format |
+| `GET /api/matches/:id/predictions` | fan | The caller's predictions |
+| `GET /api/matches/:id/predictions/distribution` | – | How fans split across the ranges for an over |
+| `GET /api/matches/:id/leaderboard?scope=match\|overall\|streak` | – | Ranked totals. Default `match` |
+| `GET /api/matches/:id/chat` | – | Recent messages |
+| `POST /api/matches/:id/chat` | fan | `{ text }`. 429 after 5 per 10 s per user. 422 if moderation blocks |
+| `POST /api/matches/:id/ask` | – | `{ answer }`. 20 per minute per IP |
+| `POST /api/matches/:id/view` | – | One view per visitor per match per 30 min. `{ views, counted }` |
+| `POST /api/matches/:id/simulate` | admin | Bowls one extra ball |
+| `GET /api/news` | – | Auto-written stories, newest first |
+| `GET /api/archives?page=&pageSize=` | – | Completed matches. `pageSize` 1–25, bad paging is 400 |
+| `GET /api/series` | – | Points table and series leaders |
+| `GET /api/competitions`, `/api/teams`, `/api/teams/:code`, `/api/teams/:code/players/:slug`, `/api/players` | – | Tournament, squad and player data |
+| `GET /api/real/matches` | – | `{ matches, fetchedAt, stale }`. 503 without a key, 502 if the provider is down and nothing is cached |
+| `GET /api/admin/stats` | admin | Totals and connected sockets per room |
 
-`GET /api/matches/:id/leaderboard?scope=match|overall|streak` ranks this match (default), all matches, or the longest run of consecutive scoring predictions. Predictions use the match's `format` (`T10`, `T20`, `ODI`, `TEST`); each has its own three run ranges (T20: `0-5`, `6-10`, `11+`) and a bucket from another format is rejected with 400. Admin console: `#/admin`.
+Match formats are `T10`, `T20`, `ODI` and `TEST`, each with its own three ranges.
 
 ## Testing
 
@@ -200,96 +187,68 @@ npm test
 npm run typecheck
 ```
 
-`npm test` runs the server tests against a real local database file: unit, API contract and live-feed room tests. `npm run typecheck` checks both the server and the web app. The AI tests that call Gemini are skipped unless a key is present:
+Server tests run against a local libSQL file. Typecheck covers server and web app. Live Gemini checks are skipped without a key:
 
 ```powershell
 $env:GEMINI_API_KEY = "<your key>"; cd worker; npx vitest run tests/live-ai.test.ts
 ```
 
-Not covered: a remote Turso database (tests use a local file, so network latency and limits are untested), load behaviour, and browser end-to-end flows.
+Not covered: a remote Turso database, load behaviour, browser end-to-end flows.
 
 ## Deployment
-
-1. Create the database and a token with the Turso CLI:
 
 ```powershell
 turso db create krikbuzz
 turso db show krikbuzz --url
 turso db tokens create krikbuzz
-```
-
-2. Build and run on a host that stays on. A Dockerfile is included:
-
-```powershell
 npm run build
 docker build -t krikbuzz .
 docker run -p 8787:8787 --env-file worker/.env krikbuzz
 ```
 
-3. Set `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `JWT_SECRET` and `ADMIN_PASSWORD` on the host, plus any optional keys from [Configuration](#configuration).
-
-Migrations run on startup. If the host puts idle services to sleep, the simulator pauses while it sleeps and resumes on the next request.
+Set `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `JWT_SECRET` and `ADMIN_PASSWORD` on the host. Migrations run on startup. Use an always-on host: on one that sleeps idle services, the simulator pauses until the next request.
 
 ## Troubleshooting
 
-| Symptom | Likely cause and fix |
+| Symptom | Cause |
 |---|---|
-| No admin login works | `ADMIN_PASSWORD` was empty on first start, so no admin was created. Set it and restart. If the admin row already exists, a later password change in `.env` does not update it |
-| `#/real` shows an error 503 | `CRICKETDATA_API_KEY` is not set |
-| `#/real` shows an error 502 | The provider is down and nothing is cached yet |
-| Commentary reads like templates | No `GEMINI_API_KEY` or `GROQ_API_KEY`, or the provider failed and the fallback ran |
-| Login returns 429 | Five failed attempts in ten minutes from one IP and email. Wait ten minutes |
-| Balls stop appearing | The database rejected writes (often a plan limit). The simulator retries every 15 seconds |
-| Two servers show different matches | You are running more than one instance. Run one |
-| Port already in use | Another process holds 8787 or 5173. Stop it or change `PORT` |
+| Admin login fails | `ADMIN_PASSWORD` was empty on first start, or the admin already existed. Changing the password in `.env` later does not update an existing admin |
+| `#/real` returns 503 / 502 | No `CRICKETDATA_API_KEY` / provider down with nothing cached |
+| Login returns 429 | Five failed attempts in 10 minutes. Wait |
+| Balls stop appearing | Database writes are failing, often a plan limit. The simulator retries every 15 s |
+| Two servers show different matches | More than one instance is running |
 
 ## Known limits
 
-- Single instance only (see [How it is built](#how-it-is-built)): room state, the simulator and the Login/Ask/view throttles are in process memory, so they are exact for one process and wrong for several.
-- Every ball is a database write (about 2.2 row writes per ball, roughly 70k a day). Check this against your Turso plan's write allowance. If writes fail, the simulator backs off and retries every 15 s while reads keep working.
-- Real feed: CricketData.org's free plan allows 100 requests/day. The upstream response is cached in the database for 20 minutes (at most 72 calls/day) and a failed refresh serves the last saved copy.
-- Password hashing uses bcryptjs (cost 10) on the event loop, so a burst of logins briefly delays live broadcasts.
-- Without `GEMINI_API_KEY`, commentary and Q&A are template based and moderation is a normalising blocklist.
-- Gemini model ids are retired regularly. The client tries `gemini-3.1-flash-lite`, then `gemini-3.5-flash-lite`, then `gemini-flash-lite-latest`, falling through on 404/429/5xx, with one shared deadline per call. Moderation adds roughly 0.7–2 s to a chat POST; a provider failure falls back to the blocklist verdict.
+- One instance only. Room state, the simulator and the login, Ask and view throttles live in process memory.
+- Every ball is a database write, about 2.2 rows per ball and roughly 70k a day. Check your Turso plan. If writes fail, the simulator backs off and retries every 15 s while reads keep working.
+- CricketData.org's free plan allows 100 requests a day. Responses are cached for 20 minutes (at most 72 calls a day), and a failed refresh serves the last saved copy.
+- bcryptjs runs on the event loop, so a burst of logins briefly delays live broadcasts.
+- Gemini model ids retire often. The client tries `gemini-3.1-flash-lite`, `gemini-3.5-flash-lite`, then `gemini-flash-lite-latest`, moving on after a 404, 429 or 5xx. Moderation adds about 0.7–2 s to a chat post.
 
-## Design questions answered
+## Design notes
 
-**How does a reconnecting fan get missed balls?** The client remembers the highest `seq` it has applied and reconnects with `since=<seq>` (exponential backoff with jitter, plus an immediate retry when the tab becomes visible or the network returns; a ping/pong heartbeat detects half-open sockets). In `MatchRoom.handleWebSocket` the socket is accepted into a *replaying* state before any further await: live broadcasts for it are queued, the missed balls are sent in order, a catch-up query closes the gap, the queue is flushed (dropping anything already sent) and the socket goes live in one synchronous step. `seq` is strictly increasing for the lifetime of a match id, including across simulator loops (`matches.seq_floor`), so a cursor never goes stale. A cursor from before a new fixture receives `match_reset` first. Covered by `tests/matchroom.test.ts` (ball broadcast mid-replay is neither lost, duplicated nor reordered).
+**Reconnect without gaps.** The client keeps the highest `seq` it applied and reconnects with `since=<seq>`, backing off with jitter. The server queues live broadcasts for the socket, sends the missed balls in order, runs a catch-up query, flushes the queue minus anything already sent, and goes live in one synchronous step. `seq` only increases for a match id, even across simulator loops (`matches.seq_floor`). Tested in `tests/matchroom.test.ts`.
 
-**How do we stop the AI inventing stats?**
-- *Commentary* is generated from a single ball's own fields, after the ball is broadcast (never on the live path). The output is rejected unless every number is one of that ball's numbers, it does not mention a wicket/six/four that did not happen, and it is one short line; otherwise a deterministic template is stored.
-- *Ask the match* builds a JSON knowledge base from the stored balls (both innings, players, chase, partnership, last ball). Code decides refusals first (future, predictions, weather, venue, opinions, unknown players), answers recognised intents deterministically, and, when an LLM is configured, only lets it phrase answerable questions. Its answer is discarded unless every number appears in the knowledge base.
+**AI cannot invent stats.** Commentary is built from one ball's own fields and rejected if it contains a number, wicket, six or four that ball doesn't have. Ask builds a fact base from stored balls. Code decides refusals (future, weather, venue, opinions, unknown players) and answers known questions itself. A model may only rephrase, and its answer is dropped if it has a number not in the fact base.
 
-**What breaks first at 100,000 fans?** One Node process is a single-threaded broadcaster: the per-ball loop that sends to every socket saturates one CPU core first, before the database. Next are the REST reads each client makes on load (`/api/matches`, leaderboard) and the reconnect storm after a network blip, which hit Turso. Mitigations already in place: 1 s response caching, the leaderboard pushed inside the `leaderboard_update` event instead of 100k refetches, jittered client backoff, a heartbeat that reaps dead sockets, and dropping any client whose socket buffer passes 1 MB. Next steps (not built, not measured): fan out through a pub/sub layer to several relay processes, keep a recent-ball ring in memory so replay does not touch the database, and cache `/api/matches` in a CDN. Redis pub/sub is not used because there is one process and one ordered writer per match.
+**What breaks first at 100,000 fans.** The per-ball send loop saturates one CPU core before the database does, then the REST reads on page load and the reconnect burst after a network blip. In place: 1 s response caching, leaderboard data inside `leaderboard_update`, jittered backoff, a heartbeat that drops dead sockets, and dropping clients whose buffer passes 1 MB. Not built or measured: pub/sub fan-out to several relay processes, an in-memory recent-ball buffer, a CDN in front of `/api/matches`.
 
 ## AI usage log
 
-Two separate uses, kept apart on purpose.
+I built this with Claude Code (Anthropic) as a pair programmer. It drafted and edited most of the server, frontend, tests and these docs. I set the requirements, reviewed diffs and ran the tests. The commit history shows what changed.
 
-Building the project: I wrote the code with Claude Code (Anthropic) as a pair-programmer. It drafted and edited most of the server, the frontend and the tests, and also wrote the first versions of this README and ARCHITECTURE.md. I set the requirements, reviewed the diffs and ran the test suite myself. Treat the commit history as the record of what changed and when.
+At runtime the app calls Gemini, then Groq, behind code that checks every output:
 
-Inside the product, at runtime:
-
-| Where | Model | What it does | What stops it inventing things |
-|---|---|---|---|
-| Ball commentary | Gemini, then Groq | One short line per ball, after the ball is broadcast | Rejected unless every number is from that ball; a template line is stored instead |
-| Chat moderation | Gemini, then Groq | Blocks abuse before a message is posted | Falls back to a blocklist if the provider fails |
-| Ask the match | Gemini, then Groq | Rephrases an answer code already worked out | Discarded if it contains a number missing from the match data |
-| Innings highlights | Gemini, then Groq | Polishes a summary built from recorded balls | Same number check, template fallback |
-
-With no API keys set, all four fall back to deterministic code and the app still runs.
-
-## Repository layout
-
-| Path | Contents |
+| Use | Guard |
 |---|---|
-| `worker/src` | Server: routes, rooms, match logic, AI, auth, data feeds |
-| `worker/migrations` | Numbered SQL migrations, applied at startup |
-| `worker/tests` | Server test suite |
-| `worker/.env.example` | Template for local configuration |
-| `frontend/src` | React app: components, hooks, utilities |
-| `scripts/dev.mjs` | Starts the API and web app together for development |
-| `Dockerfile` | Single-image production build |
-| `ARCHITECTURE.md` | Diagram, data model and trade-offs |
-| `KNOWLEDGE_BASE.md` | What "Ask the match" can and cannot answer |
-| `WALKTHROUGH_CHEATSHEET.md` | Notes for presenting the project |
+| Ball commentary | Rejected unless every number is from that ball. Template stored instead |
+| Chat moderation | Blocklist verdict if the provider fails |
+| Ask the match | Dropped if it has a number not in the match data |
+| Innings highlights | Same number check. Template fallback |
+
+With no keys set, all four use plain code and the app still runs.
+
+## Contributing and license
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Released under the [MIT License](LICENSE).

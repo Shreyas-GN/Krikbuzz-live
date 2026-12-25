@@ -1,79 +1,108 @@
 # Architecture
 
-Krikbuzz Live is one Node process. It serves the REST API, the WebSocket feed, the ball simulator and the built React app from a single port, and it keeps its data in Turso (libSQL). I chose that over several services because the hard part of this product is keeping one ordered stream of balls correct, and one process makes that easy to reason about.
+One Node process serves the REST API, the WebSocket feed, the ball simulator and the built React app on a single port. Data is in Turso (libSQL). Setup and API are in the [README](README.md).
 
-## Diagram
+Update this file in the same change that alters a table, a WebSocket message, a module boundary or a decision below.
 
+## System
+
+<div align="center">
+<img src="docs/assets/architecture.svg" alt="Architecture diagram" width="900">
+</div>
+
+The same structure as text:
+
+```mermaid
+flowchart TB
+  B["Browser: React 19 PWA"]
+  subgraph N["Node process (Hono + ws)"]
+    I["index.ts: REST routes, auth, rate limits"]
+    R["rooms.ts: one Room per match<br/>sockets, replay, simulator, chat"]
+    M["matchLogic.ts: scorecard, scoring, leaderboard"]
+    A["ai.ts: Gemini, Groq, templates"]
+    F["realFeed.ts: CricketData.org + cache"]
+    D["db.ts: libSQL adapter, migrations"]
+  end
+  T[("Turso / libSQL")]
+  B -- "REST /api/*" --> I
+  B -- "WS /ws?matchId&since" --> R
+  I --> M
+  R --> M
+  R --> A
+  I --> A
+  I --> F
+  M --> D
+  F --> D
+  D --> T
+  A -. "optional" .-> G["Gemini / Groq"]
+  F -. "optional" .-> C["CricketData.org"]
 ```
- Browser (React 19 PWA, hash router)
-   |  REST  /api/*                |  WebSocket  /ws?matchId=&since=
-   v                              v
- +------------------------------------------------------------+
- |  Node process  (Hono + ws)                                 |
- |                                                            |
- |  index.ts   REST routes, auth guards, rate limits          |
- |  main.ts    boot: migrations, admin seed, HTTP + WS server |
- |                                                            |
- |  rooms.ts   one Room per match id, held in memory          |
- |    - socket set, replay queue, heartbeat                   |
- |    - simulator timer (BALL_INTERVAL_MS)                    |
- |    - chat rate limit + moderation                          |
- |                                                            |
- |  matchLogic.ts  scorecard, scoring, leaderboard            |
- |  ai.ts          Gemini -> Groq -> deterministic fallback   |
- |  realFeed.ts    CricketData.org client + DB cache          |
- |  db.ts          libSQL adapter + migration runner          |
- +-----------------------------+------------------------------+
-                               |
-                 Turso / libSQL (SQLite dialect)
-                 users, matches, balls, predictions,
-                 chat_messages, feed_cache
-```
 
-External calls: Gemini and Groq (optional, commentary, moderation, Q&A), CricketData.org (optional, real fixtures). Both degrade to local behaviour when a key is missing or the provider fails.
+Rooms are in memory, so there is exactly one server instance. See Decisions.
 
-## Request paths
+## Modules
 
-A ball, start to finish. The room's timer asks `matchLogic` for the next ball, writes it to `balls`, and broadcasts it to every socket in the room. Commentary is generated afterwards, off the live path, and sent as a separate `commentary` message. A slow or failing AI call never delays a ball.
+| File | Owns |
+|---|---|
+| `main.ts` | Boot: migrations, admin seed, tournament seed, HTTP and WS server |
+| `index.ts` | REST routes, JWT guards, throttles |
+| `rooms.ts` | Per-match sockets, replay, simulator timer, chat. Database writes are serialised per room |
+| `matchLogic.ts` | Ball generation, scorecard, prediction scoring, leaderboards |
+| `ai.ts` | Provider calls and the checks on their output |
+| `tournament.ts`, `series.ts`, `squads.ts` | Fixtures, standings, squads |
+| `realFeed.ts` | Real fixtures and the 20-minute cache |
+| `db.ts` | Database adapter and migration runner |
 
-A reconnect. The client sends the highest `seq` it has applied. The server puts the socket into a replaying state before its first `await`, sends the missed balls in order, runs one more catch-up query for anything written meanwhile, flushes live messages that queued up (skipping any `seq` already sent), and then switches the socket to live in one synchronous step. Nothing can slip in between, so a fan sees every ball once and in order.
+## Flows
 
-A prediction. `POST /api/matches/:id/predictions` checks the over has not started and the fan has not already predicted it. The database also enforces that with a unique key, so two racing requests cannot both win. When the over finishes, the room scores all predictions for it and pushes a `leaderboard_update`.
+**Ball.** The room timer asks `matchLogic` for the next ball, writes it to `balls`, and broadcasts it. Commentary is generated afterwards and sent as a separate `commentary` message, so a slow AI call never delays a ball.
+
+**Reconnect.** The client sends its highest applied `seq`. The server marks the socket as replaying before its first `await`, sends missed balls in order, queries once more for balls written meanwhile, flushes queued live messages (skipping any `seq` already sent), then goes live. A cursor older than a fixture restart gets `match_reset` first.
+
+**Prediction.** The API rejects a prediction if the over has started or the fan already predicted it. The unique key on `predictions` settles any race. When the over ends, the room scores every prediction for it and sends `leaderboard_update`.
+
+## WebSocket messages
+
+`ball`, `snapshot`, `commentary`, `chat`, `leaderboard_update`, `innings_summary`, `match_reset`, `match_completed`. The client sends `ping` and receives `pong`. Every `ball` carries an integer `seq` that only increases for a match id.
 
 ## Data model
 
-| Table | Columns that matter | Constraints |
+| Table | Key columns | Constraints |
 |---|---|---|
-| `users` | `email`, `password_hash` (bcrypt), `name`, `role` | `email` unique; role is `fan` or `admin` |
-| `matches` | `id`, `title`, `team_a`, `team_b`, `status`, `current_innings`, `target`, `format`, `seq_floor`, `views`, series fields, cached score text | `status` in `live`, `innings_break`, `upcoming`, `completed` |
-| `balls` | `match_id`, `seq`, `innings`, `over_num`, `ball_in_over`, `batsman`, `bowler`, `runs`, `extras`, `extra_type`, `is_wicket`, `commentary` | `UNIQUE(match_id, seq)`; table is `WITHOUT ROWID` since migration 0006 |
-| `predictions` | `match_id`, `user_id`, `innings`, `over_num`, `bucket`, `points_awarded` | `UNIQUE(match_id, user_id, innings, over_num)`; the bucket is checked against the match format in the API, not by the database |
-| `chat_messages` | `match_id`, `user_id`, `user_name`, `text` | indexed on `(match_id, id DESC)` |
-| `feed_cache` | `key`, `payload`, `fetched_at` | holds the last CricketData.org response |
-| `_migrations` | applied file names | written by the runner in `db.ts` |
+| `users` | `email`, `password_hash`, `name`, `role` | `email` unique. Role is `fan` or `admin` |
+| `matches` | `id`, `team_a`, `team_b`, `status`, `current_innings`, `target`, `format`, `seq_floor`, `views`, series and score fields | Status is `live`, `innings_break`, `upcoming` or `completed` |
+| `balls` | `match_id`, `seq`, `innings`, `over_num`, `ball_in_over`, `batsman`, `bowler`, `runs`, `extras`, `extra_type`, `is_wicket`, `commentary` | `UNIQUE(match_id, seq)`. `WITHOUT ROWID` |
+| `predictions` | `match_id`, `user_id`, `innings`, `over_num`, `bucket`, `points_awarded` | `UNIQUE(match_id, user_id, innings, over_num)`. The API checks the bucket against the match format |
+| `chat_messages` | `match_id`, `user_id`, `user_name`, `text` | Index on `(match_id, id DESC)` |
+| `feed_cache` | `key`, `payload`, `fetched_at` | Last CricketData.org response |
+| `_migrations` | `name`, `applied_at` | Written by the migration runner |
 
-Scorecards, standings, news and leaderboards are computed from `balls` and `predictions` when asked. Nothing stores a running total that could drift from the balls.
+Scorecards, standings, news and leaderboards are computed from `balls` and `predictions` on request. No running total is stored.
 
-`matches.seq_floor` exists because the demo match loops forever. When a fixture restarts, numbering continues from the floor instead of going back to 1, so a client cursor from before the restart is never ahead of the server. Clients with an older cursor get a `match_reset` message first.
+Schema changes go in a new numbered file in `worker/migrations`. Never edit an applied one.
 
-## Trade-offs
+## Decisions
 
-One process, no pub/sub. Room state, the simulator, chat limits and the login and Ask throttles all live in memory. That is exact for one instance and wrong for two, so the README says to run exactly one. The alternative, Redis pub/sub with several relay processes, is the right next step at real scale, but it adds an operational burden this project does not need yet and I have not measured where the single process tops out.
+**One process, no pub/sub.** Room state, the simulator and the throttles are in memory, so they are exact for one instance and wrong for two. Several relay processes behind Redis pub/sub is the next step at scale. It is not built, and the point where one process runs out has not been measured.
 
-Turso instead of a file on disk. A local SQLite file would be simpler, but a hosted libSQL database survives redeploys and the same migrations and queries run against both. The cost is network latency on every write, and about 2.2 row writes per ball, which matters on a metered plan.
+**Turso over a local file.** Data survives redeploys, and tests and production share one SQL dialect. The cost is network latency on writes, about 2.2 row writes per ball.
 
-Deterministic first, LLM second. Anything a fan might take as fact (commentary, answers, highlights) is built by code from recorded balls. The model only rephrases it, and its output is thrown away if it contains a number the code did not supply. This costs some fluency and keeps the app honest. Refusals (weather, future results, unknown players) are decided by code before any model sees the question.
+**Code first, model second.** Commentary, answers and highlights come from recorded balls. A model may only rephrase, and its output is dropped if it holds a number the code didn't supply. Refusals are decided by code before a model sees the question.
 
-Hash routing. Every view has a shareable URL and the server needs no catch-all route. The price is uglier URLs.
+**Hash routing.** Every view has a shareable URL and the server needs no catch-all route.
 
-bcryptjs on the event loop. It is pure JavaScript and installs everywhere, but a burst of logins briefly delays live broadcasts. A native binding or a worker thread would fix that.
+**bcryptjs.** Pure JavaScript, installs anywhere, but runs on the event loop. A login burst delays broadcasts briefly. A native binding or worker thread would fix it.
 
-Polling is not used for the live feed. Clients get pushes over WebSocket. REST reads are cached for one second so a page load does not hit the database once per fan.
+**Push, not polling.** Clients receive balls over WebSocket. REST reads are cached for 1 s.
 
-## What breaks first
+## Scaling limits
 
-At very high fan counts the per-ball loop that writes to every socket saturates one CPU core before the database does. After that come the REST reads every client makes on load and the reconnect storm after a network blip. The mitigations in place are the one-second cache, leaderboard data carried inside the `leaderboard_update` message, jittered client backoff, a heartbeat that reaps dead sockets, and dropping any client whose send buffer passes 1 MB. None of this has been load tested.
+At high fan counts the per-ball send loop saturates one core before the database does. Next come page-load REST reads and the reconnect burst after a network blip. In place: 1 s response cache, leaderboard data inside `leaderboard_update`, jittered client backoff, a heartbeat that drops dead sockets, and dropping any client whose buffer passes 1 MB. None of it is load tested.
 
-## Security notes
+## Security
 
-Passwords are hashed with bcrypt. Tokens are JWTs signed with `JWT_SECRET`. Signup can only create a `fan`; the admin account comes from environment variables. Failed logins are throttled per IP and email. Chat and Ask are rate limited. Client IPs for throttling come from the TCP connection unless `TRUST_PROXY=1`. Secrets are read from the environment only and `.env` is git-ignored.
+- Passwords: bcrypt. Sessions: JWT signed with `JWT_SECRET`.
+- Signup creates only fans. The admin comes from environment variables.
+- Failed logins are throttled per IP and email. Chat and Ask are rate limited.
+- Client IPs for throttling come from the TCP connection unless `TRUST_PROXY=1`.
+- Secrets come from the environment only. `.env` is git-ignored.

@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 440" width="960" height="440" role="img" aria-label="Architecture: browser, one Node process, Turso database, optional AI and cricket feed">
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#9a9aa6"/></marker></defs>
+  <style>
+    text{font-family:Geist,Inter,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;fill:#e8e8ee}
+    .t{font-size:15px;font-weight:600}.s{font-size:12px;fill:#9a9aa6}.l{font-size:11px;fill:#9a9aa6}
+    .box{fill:#14141a;stroke:#2a2a33}.gold{stroke:#e3ae00}.ln{stroke:#9a9aa6;stroke-width:1.5;fill:none}.dash{stroke-dasharray:5 4}
+  </style>
+  <rect width="960" height="440" rx="16" fill="#0b0b0e"/>
+  <rect class="box" x="30" y="170" width="170" height="90" rx="10"/>
+  <text class="t" x="115" y="205" text-anchor="middle">Browser</text>
+  <text class="s" x="115" y="226" text-anchor="middle">React 19 PWA</text>
+  <text class="s" x="115" y="244" text-anchor="middle">hash router</text>
+
+  <rect class="box gold" x="290" y="40" width="400" height="360" rx="14"/>
+  <text class="t" x="490" y="68" text-anchor="middle">Node process (Hono + ws)</text>
+  <rect class="box" x="315" y="90" width="170" height="62" rx="8"/>
+  <text class="t" x="400" y="116" text-anchor="middle">REST API</text><text class="s" x="400" y="136" text-anchor="middle">index.ts</text>
+  <rect class="box" x="495" y="90" width="170" height="62" rx="8"/>
+  <text class="t" x="580" y="116" text-anchor="middle">Match rooms</text><text class="s" x="580" y="136" text-anchor="middle">rooms.ts, simulator</text>
+  <rect class="box" x="315" y="176" width="170" height="62" rx="8"/>
+  <text class="t" x="400" y="202" text-anchor="middle">Match logic</text><text class="s" x="400" y="222" text-anchor="middle">scoring, leaderboards</text>
+  <rect class="box" x="495" y="176" width="170" height="62" rx="8"/>
+  <text class="t" x="580" y="202" text-anchor="middle">AI guard</text><text class="s" x="580" y="222" text-anchor="middle">ai.ts, checks output</text>
+  <rect class="box" x="315" y="262" width="170" height="62" rx="8"/>
+  <text class="t" x="400" y="288" text-anchor="middle">Database adapter</text><text class="s" x="400" y="308" text-anchor="middle">db.ts, migrations</text>
+  <rect class="box" x="495" y="262" width="170" height="62" rx="8"/>
+  <text class="t" x="580" y="288" text-anchor="middle">Real feed</text><text class="s" x="580" y="308" text-anchor="middle">realFeed.ts, cache</text>
+  <text class="l" x="490" y="372" text-anchor="middle">exactly one instance: room state lives in memory</text>
+
+  <rect class="box" x="780" y="270" width="150" height="80" rx="10"/>
+  <text class="t" x="855" y="305" text-anchor="middle">Turso</text><text class="s" x="855" y="325" text-anchor="middle">libSQL database</text>
+  <rect class="box" x="780" y="60" width="150" height="70" rx="10"/>
+  <text class="t" x="855" y="92" text-anchor="middle">Gemini / Groq</text><text class="s" x="855" y="112" text-anchor="middle">optional</text>
+  <rect class="box" x="780" y="150" width="150" height="70" rx="10"/>
+  <text class="t" x="855" y="182" text-anchor="middle">CricketData.org</text><text class="s" x="855" y="202" text-anchor="middle">optional</text>
+
+  <path class="ln" marker-end="url(#a)" marker-start="url(#a)" d="M200 215 L290 215"/>
+  <text class="l" x="245" y="205" text-anchor="middle">REST</text>
+  <text class="l" x="245" y="236" text-anchor="middle">WebSocket</text>
+  <path class="ln dash" marker-end="url(#a)" d="M665 207 L725 207 L725 95 L780 95"/>
+  <path class="ln dash" marker-end="url(#a)" d="M665 293 L710 293 L710 185 L780 185"/>
+  <path class="ln" marker-end="url(#a)" d="M400 324 L400 345 L750 345 L750 310 L780 310"/>
+</svg>
