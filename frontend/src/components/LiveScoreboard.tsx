@@ -17,6 +17,7 @@ import { CurrentOverTracker } from './CurrentOverTracker';
 import { LastBallStrip } from './LastBallStrip';
 import { MomentumSparkline } from './MomentumSparkline';
 import { RollingNumber } from './RollingNumber';
+import { WinProbability } from './WinProbability';
 
 interface LiveScoreboardProps {
   match: MatchInfo | null;
@@ -230,6 +231,7 @@ export function LiveScoreboard({
             overNum={scorecard?.thisOverNum ?? scorecard?.currentOver ?? 1}
             deliveries={scorecard?.thisOver ?? []}
           />
+          {match && scorecard && !isCompleted && !isUpcoming && <WinProbability match={match} scorecard={scorecard} maxOvers={MAX_OVERS} />}
           {scorecard?.momentumTrail && !isCompleted && !isUpcoming && (
             <MomentumSparkline trail={scorecard.momentumTrail} battingTeam={battingTeam} />
           )}
