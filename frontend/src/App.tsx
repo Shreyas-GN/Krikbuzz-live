@@ -38,6 +38,7 @@ import { ScopedLeaderboard } from './components/fans/ScopedLeaderboard';
 import { LiveChat } from './components/fans/LiveChat';
 import { BottomNavigation, sectionFor, type NavSection } from './components/layout/BottomNavigation';
 import { PrimaryNav } from './components/layout/PrimaryNav';
+import { BrandMark } from './components/layout/BrandMark';
 import { AuthModal } from './components/account/AuthModal';
 import { MatchesHub } from './components/match/MatchesHub';
 import { StandingsPage } from './components/tournament/StandingsPage';
@@ -654,6 +655,7 @@ export function App() {
             aria-label="Krikbuzz Live home"
             className="flex items-center gap-2 text-left"
           >
+            <BrandMark size={26} />
             <span className="kb-wordmark">Krikbuzz</span>
             <span className="kb-sticker">Live</span>
           </button>

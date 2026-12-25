@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { AlertCircle, ArrowLeft, ArrowRight, Check, Eye, EyeOff, Loader2 } from 'lucide-react';
 import { api } from '../../api';
 import type { User } from '../../types';
+import { BrandMark } from '../layout/BrandMark';
 
 interface AuthModalProps {
   open: boolean;
@@ -100,6 +101,7 @@ export function AuthModal({ open, onClose, onSuccess }: AuthModalProps) {
       <div className="flex min-h-full flex-col px-5 py-5 sm:px-10 lg:px-14">
         <header className="flex items-center justify-between">
           <div className="flex items-center gap-2" aria-hidden="true">
+            <BrandMark size={24} />
             <span className="kb-wordmark">Krikbuzz</span>
             <span className="kb-sticker">Live</span>
           </div>

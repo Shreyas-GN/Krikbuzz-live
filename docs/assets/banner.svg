@@ -1,10 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320" role="img" aria-label="Krikbuzz Live: real-time cricket match centre">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320" role="img" aria-label="Krikbuzz Live: follow every ball, call every over">
   <rect width="1200" height="320" rx="20" fill="#0b0b0e"/>
   <rect x="0.5" y="0.5" width="1199" height="319" rx="19.5" fill="none" stroke="#24242b"/>
-  <g transform="translate(520 42) scale(5)">
-    <g fill="#fff"><rect x="8.5" y="11" width="3.4" height="15" rx="1.2"/><rect x="14.3" y="11" width="3.4" height="15" rx="1.2"/><rect x="20.1" y="11" width="3.4" height="15" rx="1.2"/></g>
-    <g fill="#e3ae00"><rect x="8" y="6.5" width="8" height="2.8" rx="1.4"/><rect x="16" y="6.5" width="8" height="2.8" rx="1.4"/></g>
+  <defs><clipPath id="ball"><circle cx="32" cy="32" r="27"/></clipPath></defs>
+  <g transform="translate(520 34) scale(2.5)">
+    <circle cx="32" cy="32" r="27" fill="#3ddc97"/>
+    <g clip-path="url(#ball)" fill="none" stroke="#0b0b0e" stroke-linecap="round">
+      <path d="M19.4 2 C33 22 33 42 19.4 62" stroke-width="3"/>
+      <path d="M19.4 2 C33 22 33 42 19.4 62" transform="translate(-5 0)" stroke-width="2.4" stroke-dasharray="0.1 5"/>
+      <path d="M19.4 2 C33 22 33 42 19.4 62" transform="translate(5 0)" stroke-width="2.4" stroke-dasharray="0.1 5"/>
+    </g>
   </g>
-  <text x="600" y="246" text-anchor="middle" font-family="Geist, Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="46" font-weight="700" fill="#ffffff" letter-spacing="-1">Krikbuzz <tspan fill="#e3ae00">Live</tspan></text>
-  <text x="600" y="282" text-anchor="middle" font-family="Geist, Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18" fill="#9a9aa6">Every ball, the moment it is bowled</text>
+  <text x="600" y="246" text-anchor="middle" font-family="Geist, Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="46" font-weight="700" fill="#ffffff" letter-spacing="-1">Krikbuzz <tspan fill="#3ddc97">Live</tspan></text>
+  <text x="600" y="282" text-anchor="middle" font-family="Geist, Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18" fill="#9a9aa6">Follow every ball. Call every over.</text>
 </svg>

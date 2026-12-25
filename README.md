@@ -4,7 +4,7 @@
 
 # Krikbuzz Live
 
-**Every ball, the moment it is bowled.**
+**Follow every ball. Call every over.**
 
 A live cricket match centre. Scores, commentary and win probability update on their own, and fans can predict each over, chat, and ask questions about the match.
 
