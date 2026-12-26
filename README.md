@@ -1,12 +1,12 @@
 <div align="center">
 
-<img src="docs/assets/logo.svg" alt="Krikbuzz Live logo" width="120" height="120">
+<img src="docs/assets/logo.svg" alt="Krikbuzz Live logo" width="96" height="96">
 
 # Krikbuzz Live
 
 **Follow every ball. Call every over.**
 
-A live cricket match centre. Scores, commentary and win probability update on their own, and fans can predict each over, chat, and ask questions about the match.
+A live cricket match centre. Scores, commentary and win probability update on their own, and fans predict each over, chat, and question the match.
 
 [![CI](https://github.com/Shreyas-GN/Krikbuzz-live/actions/workflows/ci.yml/badge.svg)](https://github.com/Shreyas-GN/Krikbuzz-live/actions/workflows/ci.yml)
 ![Node 24](https://img.shields.io/badge/node-24-3c873a?logo=nodedotjs&logoColor=white)
@@ -15,13 +15,109 @@ A live cricket match centre. Scores, commentary and win probability update on th
 ![Turso](https://img.shields.io/badge/database-Turso%20libSQL-4ff8d2?labelColor=0b0b0e)
 [![License: MIT](https://img.shields.io/badge/license-MIT-e3ae00)](LICENSE)
 
-[Live demo](https://krikbuzzlive.pages.dev) · [Demo match](https://krikbuzzlive.pages.dev/#/match/demo) · [Features](#features) · [Getting started](#getting-started) · [API](#api-reference) · [Architecture](ARCHITECTURE.md) · [Contributing](CONTRIBUTING.md)
+### [▶ Open the live demo](https://krikbuzzlive.pages.dev/#/match/demo)
+
+[Live site](https://krikbuzzlive.pages.dev) · [Requirements](#requirements-scorecard) · [Try it](#try-it-in-60-seconds) · [Architecture](#how-it-fits-together) · [Getting started](#getting-started) · [Known limits](#known-limits)
+
+<br>
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screens/match.png" alt="Live match centre on a phone: score, last ball and over tracker" width="250"></td>
+    <td align="center"><img src="docs/screens/predict.png" alt="Predict the over: drag the runs dial or tap a range" width="250"></td>
+    <td align="center"><img src="docs/screens/leaderboard.png" alt="Community leaderboard with podium and your pinned position" width="250"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Live</b><br><sub>A ball every 2 s</sub></td>
+    <td align="center"><b>Predict</b><br><sub>Drag the dial, or tap a range</sub></td>
+    <td align="center"><b>Compete</b><br><sub>Podium and your rank</sub></td>
+  </tr>
+</table>
+
+<sub>Screens captured at phone width (390 px) from the running app.</sub>
 
 </div>
 
 ---
 
-Two simulated matches are always on. The match with id `demo` bowls a ball every 2 seconds (the brief asks for at least one every 3) and replays forever. The tournament's current fixture bowls every 20 seconds, which leaves fans a full over to make a pick. Real fixtures from CricketData.org have their own page.
+## Why it's worth a look
+
+| | |
+|---|---|
+| **⚡ Always live** | A demo match bowls a ball every 2 seconds and replays forever, so there is something to watch the moment you open it. The brief asks for one every 3. |
+| **🎯 You play, not just watch** | Call each over's runs with a dial or three buttons. Exact range scores 10, one range away scores 3. Get it right and the screen celebrates. |
+| **🏆 A board that pulls people back** | Names, points, rank movement, streaks. Your own position stays pinned, with the gap to the next fan. |
+| **🧠 AI that can't make up stats** | Commentary and "Ask the match" run through code that rejects any number the data doesn't contain. No key set? The app still runs on plain templates. |
+
+## Requirements scorecard
+
+Codes are the requirement IDs from the assessment brief.
+
+| Code | Requirement | Status | See it |
+|---|---|---|---|
+| **M1** | Auth and roles (`fan` / `admin`, enforced on the server) | ✅ Tested | Sign up in the app. Admin routes return 403 to fans |
+| **M2** | Sequenced live feed and scoreboard | ✅ Tested | [Demo match](https://krikbuzzlive.pages.dev/#/match/demo/overview) |
+| **M3** | Realtime WebSocket (`demo` every 2 s) and `since=<seq>` replay | ✅ Tested | [Demo match](https://krikbuzzlive.pages.dev/#/match/demo/overview), then drop your connection and reload. Tests: `demoPace`, `matchroom` |
+| **M4** | Predictions, locking, scoring (10 / 3), leaderboards | ✅ Tested | [Predict tab](https://krikbuzzlive.pages.dev/#/match/demo/predict), [Ranks](https://krikbuzzlive.pages.dev/#/leaderboard) |
+| **M5** | Fan chat, 5 messages per 10 s limit (429), AI moderation (422) | ✅ Works. Blocklist only without an AI key | [Chat tab](https://krikbuzzlive.pages.dev/#/match/demo/chat) |
+| **M6** | Non-blocking AI commentary and grounded "Ask the match" | ✅ Works. Templates without an AI key | Round chat button, bottom right |
+| **M7** | Responsive mobile UI, loading, empty and error states, accessibility | ✅ Checked by hand | Open the demo on a phone |
+| **G2** | AI innings summary (3 highlights) | ✅ Tested. Template text without an AI key | Overview tab, once an innings ends |
+| **Bonus** | PWA with offline scorecard | ✅ Checked in Chrome by stopping the server and reloading | Install it, go offline, reopen |
+
+<details>
+<summary><b>Everything else, and what is not done</b></summary>
+
+| Feature | Status |
+|---|---|
+| Win probability, news, archives, standings | ✅ Working |
+| T20 and ODI tournaments, squads, players | ✅ Working |
+| Real fixtures | ✅ Working with a key, 503 without |
+| Admin console | ✅ Working |
+| Multiple server instances | ⛔ Not supported |
+| Load test at 100,000 fans | ⛔ Not done |
+| Browser end-to-end tests | ⛔ Not written. UI checked by hand |
+
+</details>
+
+## Try it in 60 seconds
+
+> 1. Open the [demo match](https://krikbuzzlive.pages.dev/#/match/demo). Watch a ball land.
+> 2. Tap **Predict over N**, then drag the dial. The range buttons follow it.
+> 3. Lock your pick. When the over ends you see your points, and a celebration if you called it.
+> 4. Open **Ranks** to find yourself on the board.
+> 5. Tap the round chat button and ask "Who is the top scorer?"
+
+No account ships with a known password. Sign up as a fan on the live site. See [Test logins](#test-logins).
+
+## How it fits together
+
+One Node process serves the API, the WebSocket feed, the simulator and the web app. Data is in Turso (libSQL). [ARCHITECTURE.md](ARCHITECTURE.md) has the data model and trade-offs.
+
+```mermaid
+flowchart LR
+    B["Browser<br/>React 19 PWA"] -- "REST" --> S
+    B <-- "WebSocket<br/>since=seq replay" --> S
+    subgraph S["Node process (Hono + ws)"]
+        direction TB
+        API["REST API"]
+        R["Match rooms"]
+        SIM["Simulator<br/>ball every 2 s / 20 s"]
+        SIM --> R
+        API --- R
+    end
+    S --> DB[("Turso libSQL")]
+    S -. "Gemini, then Groq, then templates" .-> AI["AI providers"]
+    S -. "optional" .-> CD["CricketData.org"]
+```
+
+| Piece | Technology | Location |
+|---|---|---|
+| API | Hono on Node | `server/src/index.ts`, `server/src/main.ts` |
+| Live feed and simulator | `ws`, one in-memory room per match | `server/src/match/rooms.ts` |
+| Database | libSQL, migrations at startup | `server/src/core/db.ts`, `server/migrations` |
+| AI | Gemini, then Groq, then templates | `server/src/integrations/ai.ts` |
+| Web app | React 19, Vite, Tailwind 4 | `frontend` |
 
 ## Contents
 
@@ -31,8 +127,6 @@ Two simulated matches are always on. The match with id `demo` bowls a ball every
 - [Getting started](#getting-started)
 - [Test logins](#test-logins)
 - [Configuration](#configuration)
-- [Feature status](#feature-status)
-- [Stack](#stack)
 - [Project structure](#project-structure)
 - [API reference](#api-reference)
 - [Testing](#testing)
@@ -47,7 +141,7 @@ Two simulated matches are always on. The match with id `demo` bowls a ball every
 
 - Live scoreboard, ball-by-ball commentary, scorecard, statistics and over-by-over views.
 - Win probability bar.
-- Over predictions with a drag-to-guess runs slider (the three range buttons stay), a celebration when you call an over right, and a community leaderboard with a podium, live rank movement and your own position pinned in view. Boards cover one match, all matches, or longest streak.
+- Over predictions with a drag-to-guess runs dial (the three range buttons stay), a celebration when you call an over right, and a community leaderboard with a podium, live rank movement and your own position pinned in view. Boards cover one match, all matches, or longest streak.
 - Live chat. Abusive messages are blocked.
 - Mobile first: Umpire AI opens as a resizable bottom sheet, and overlays lock the page behind them.
 - "Ask the match": answers come only from recorded match data, and anything it can't know is refused.
@@ -55,6 +149,8 @@ Two simulated matches are always on. The match with id `demo` bowls a ball every
 - Reconnects after a dropped connection and fills in the balls you missed.
 - An AI summary with three highlights when an innings ends. The facts come from the stored balls; the AI only rewrites them and is rejected if it changes a number.
 - Installable as a phone app (PWA). Once opened online, it reopens offline and shows the last scorecard it saw.
+
+Two simulated matches are always on. The match with id `demo` bowls a ball every 2 seconds and replays forever. The tournament's current fixture bowls every 20 seconds, which leaves fans a full over to make a pick. Real fixtures from CricketData.org have their own page.
 
 ## Prediction game
 
@@ -108,6 +204,11 @@ No account ships with a known password. The admin is created on first start from
 
 ## Configuration
 
+<details>
+<summary><b>Environment variables</b></summary>
+
+<br>
+
 Set in `server/.env` locally or as host environment variables. Never commit real values.
 
 | Variable | Default | Purpose |
@@ -125,51 +226,12 @@ Set in `server/.env` locally or as host environment variables. Never commit real
 | `GROQ_MODEL` | `openai/gpt-oss-20b`, then `openai/gpt-oss-120b` | Model to try first |
 | `CRICKETDATA_API_KEY` | none | Real fixtures page |
 
-## Feature status
-
-Codes are the requirement IDs from the assessment brief.
-
-| Code | Requirement | Status |
-|---|---|---|
-| M1 | Auth and roles (`fan` / `admin`, enforced on the server) | Working, tested. Signup always creates a fan; admin routes return 403 otherwise |
-| M2 | Sequenced live feed and scoreboard | Working, tested |
-| M3 | Realtime WebSocket (`demo` bowls every 2 s) and `since=<seq>` replay | Working, tested (`demoPace`, `matchroom`) |
-| M4 | Predictions, locking, scoring (10 / 3), leaderboards | Working, tested |
-| M5 | Fan chat, 5 messages per 10 s limit (429), AI moderation (422) | Working. Blocklist only without an AI key |
-| M6 | Non-blocking AI commentary and grounded "Ask the match" | Working. Templates without an AI key |
-| M7 | Responsive mobile UI, loading, empty and error states, accessibility | Working. Checked by hand |
-| G2 | AI innings summary (3 highlights) | Working, tested. Template text without an AI key |
-| Bonus | PWA with offline scorecard | Working. Checked in Chrome by stopping the server and reloading |
-
-Everything else:
-
-| Feature | Status |
-|---|---|
-| Win probability, news, archives, standings | Working |
-| T20 and ODI tournaments, squads, players | Working |
-| Real fixtures | Working with a key, 503 without |
-| Admin console | Working |
-| Multiple server instances | Not supported |
-| Load test at 100,000 fans | Not done |
-| Browser end-to-end tests | Not written. UI checked by hand |
-
-## Stack
-
-One Node process serves the API, WebSocket feed, simulator and web app. Data is in Turso (libSQL). See [ARCHITECTURE.md](ARCHITECTURE.md) for the data model and trade-offs.
-
-<div align="center">
-<img src="docs/assets/architecture.svg" alt="Architecture diagram: browser, one Node process, Turso database, optional AI and cricket feed" width="900">
-</div>
-
-| Piece | Technology | Location |
-|---|---|---|
-| API | Hono on Node | `server/src/index.ts`, `server/src/main.ts` |
-| Live feed and simulator | `ws`, one in-memory room per match | `server/src/match/rooms.ts` |
-| Database | libSQL, migrations at startup | `server/src/core/db.ts`, `server/migrations` |
-| AI | Gemini, then Groq, then templates | `server/src/integrations/ai.ts` |
-| Web app | React 19, Vite, Tailwind 4 | `frontend` |
+</details>
 
 ## Project structure
+
+<details>
+<summary><b>Repository layout</b></summary>
 
 ```text
 .
@@ -189,12 +251,19 @@ One Node process serves the API, WebSocket feed, simulator and web app. Data is 
 │       ├── utils/       hooks and helpers
 │       └── App.tsx
 ├── shared/              pure code used by server and frontend
-├── docs/                assets, knowledge base, walkthrough notes
+├── docs/                assets, screens, knowledge base, walkthrough notes
 ├── scripts/dev.mjs      starts server and web app together
 └── Dockerfile
 ```
 
+</details>
+
 ## API reference
+
+<details>
+<summary><b>REST and WebSocket endpoints</b></summary>
+
+<br>
 
 | Method / path | Auth | Notes |
 |---|---|---|
@@ -222,6 +291,8 @@ One Node process serves the API, WebSocket feed, simulator and web app. Data is 
 
 Match formats are `T10`, `T20`, `ODI` and `TEST`, each with its own three ranges.
 
+</details>
+
 ## Testing
 
 ```powershell
@@ -239,6 +310,8 @@ Not covered: a remote Turso database, load behaviour, browser end-to-end flows.
 
 ## Deployment
 
+**API and database.**
+
 ```powershell
 turso db create krikbuzz
 turso db show krikbuzz --url
@@ -250,7 +323,20 @@ docker run -p 8787:8787 --env-file server/.env krikbuzz
 
 Set `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `JWT_SECRET` and `ADMIN_PASSWORD` on the host. Migrations run on startup. Use an always-on host: on one that sleeps idle services, the simulator pauses until the next request.
 
+**Web app on Cloudflare Pages.** The hosted frontend is a direct upload, so a push to GitHub does not update it. After logging in with `npx wrangler login`, publish with:
+
+```powershell
+cd frontend; npm run deploy
+```
+
+It builds against the hosted API and uploads `dist/`. Override with `VITE_API_URL` or `PAGES_PROJECT`.
+
 ## Troubleshooting
+
+<details>
+<summary><b>Common problems</b></summary>
+
+<br>
 
 | Symptom | Cause |
 |---|---|
@@ -259,6 +345,8 @@ Set `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `JWT_SECRET` and `ADMIN_PASSWORD` 
 | Login returns 429 | Five failed attempts in 10 minutes. Wait |
 | Balls stop appearing | Database writes are failing, often a plan limit. The simulator retries every 15 s |
 | Two servers show different matches | More than one instance is running |
+
+</details>
 
 ## Known limits
 
