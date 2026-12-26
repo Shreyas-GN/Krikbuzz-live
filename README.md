@@ -15,9 +15,9 @@ A live cricket match centre. Scores, commentary and win probability update on th
 ![Turso](https://img.shields.io/badge/database-Turso%20libSQL-4ff8d2?labelColor=0b0b0e)
 [![License: MIT](https://img.shields.io/badge/license-MIT-e3ae00)](LICENSE)
 
-### [▶ Open the live demo](https://krikbuzzlive.pages.dev/)
+### [▶ Open the live site](https://krikbuzzlive.pages.dev)
 
-[Live site](https://krikbuzzlive.pages.dev) · [Requirements](#requirements-scorecard) · [Try it](#try-it-in-60-seconds) · [Architecture](#how-it-fits-together) · [Getting started](#getting-started) · [Known limits](#known-limits)
+[Live site](https://krikbuzzlive.pages.dev) · [Requirements](#requirements-scorecard) · [Try it](#try-it-in-60-seconds) · [Sitemap](#sitemap) · [Architecture](#how-it-fits-together) · [Getting started](#getting-started) · [Known limits](#known-limits)
 
 <br>
 
@@ -28,7 +28,7 @@ A live cricket match centre. Scores, commentary and win probability update on th
     <td align="center"><img src="docs/screens/leaderboard.png" alt="Community leaderboard with podium and your pinned position" width="250"></td>
   </tr>
   <tr>
-    <td align="center"><b>Live</b><br><sub>A ball every 2 s</sub></td>
+    <td align="center"><b>Live</b><br><sub>Score, last ball, over tracker</sub></td>
     <td align="center"><b>Predict</b><br><sub>Drag the dial, or tap a range</sub></td>
     <td align="center"><b>Compete</b><br><sub>Podium and your rank</sub></td>
   </tr>
@@ -44,7 +44,7 @@ A live cricket match centre. Scores, commentary and win probability update on th
 
 | | |
 |---|---|
-| **⚡ Always live** | A demo match bowls a ball every 2 seconds and replays forever, so there is something to watch the moment you open it. The brief asks for one every 3. |
+| **⚡ Live without refreshing** | Scores, commentary and win probability arrive over a WebSocket. After a dropped connection the app reconnects and fills in the balls you missed. |
 | **🎯 You play, not just watch** | Call each over's runs with a dial or three buttons. Exact range scores 10, one range away scores 3. Get it right and the screen celebrates. |
 | **🏆 A board that pulls people back** | Names, points, rank movement, streaks. Your own position stays pinned, with the gap to the next fan. |
 | **🧠 AI that can't make up stats** | Commentary and "Ask the match" run through code that rejects any number the data doesn't contain. No key set? The app still runs on plain templates. |
@@ -56,13 +56,13 @@ Codes are the requirement IDs from the assessment brief.
 | Code | Requirement | Status | See it |
 |---|---|---|---|
 | **M1** | Auth and roles (`fan` / `admin`, enforced on the server) | ✅ Tested | Sign up in the app. Admin routes return 403 to fans |
-| **M2** | Sequenced live feed and scoreboard | ✅ Tested | [Demo match](https://krikbuzzlive.pages.dev/#/match/demo/overview) |
-| **M3** | Realtime WebSocket (`demo` every 2 s) and `since=<seq>` replay | ✅ Tested | [Demo match](https://krikbuzzlive.pages.dev/#/match/demo/overview), then drop your connection and reload. Tests: `demoPace`, `matchroom` |
-| **M4** | Predictions, locking, scoring (10 / 3), leaderboards | ✅ Tested | [Predict tab](https://krikbuzzlive.pages.dev/#/match/demo/predict), [Ranks](https://krikbuzzlive.pages.dev/#/leaderboard) |
-| **M5** | Fan chat, 5 messages per 10 s limit (429), AI moderation (422) | ✅ Works. Blocklist only without an AI key | [Chat tab](https://krikbuzzlive.pages.dev/#/match/demo/chat) |
-| **M6** | Non-blocking AI commentary and grounded "Ask the match" | ✅ Works. Templates without an AI key | Round chat button, bottom right |
-| **M7** | Responsive mobile UI, loading, empty and error states, accessibility | ✅ Checked by hand | Open the demo on a phone |
-| **G2** | AI innings summary (3 highlights) | ✅ Tested. Template text without an AI key | Overview tab, once an innings ends |
+| **M2** | Sequenced live feed and scoreboard | ✅ Tested | [Home](https://krikbuzzlive.pages.dev/#/), open a live match |
+| **M3** | Realtime WebSocket and `since=<seq>` replay | ✅ Tested | Open a live match. Test: `matchroom` |
+| **M4** | Predictions, locking, scoring (10 / 3), leaderboards | ✅ Tested | A match's **Predict** and **Ranks** tabs, and [Leaderboard](https://krikbuzzlive.pages.dev/#/leaderboard) |
+| **M5** | Fan chat, 5 messages per 10 s limit (429), AI moderation (422) | ✅ Works. Blocklist only without an AI key | A match's **Fan wire** (chat) tab |
+| **M6** | Non-blocking AI commentary and grounded "Ask the match" | ✅ Works. Templates without an AI key | Round chat button, bottom right of a match |
+| **M7** | Responsive mobile UI, loading, empty and error states, accessibility | ✅ Checked by hand | Open the site on a phone |
+| **G2** | AI innings summary (3 highlights) | ✅ Tested. Template text without an AI key | A match's overview, once an innings ends |
 | **Bonus** | PWA with offline scorecard | ✅ Checked in Chrome by stopping the server and reloading | Install it, go offline, reopen |
 
 <details>
@@ -82,10 +82,10 @@ Codes are the requirement IDs from the assessment brief.
 
 ## Try it in 60 seconds
 
-> 1. Open the [demo match](https://krikbuzzlive.pages.dev/#/match/demo). Watch a ball land.
-> 2. Tap **Predict over N**, then drag the dial. The range buttons follow it.
+> 1. Open the [live site](https://krikbuzzlive.pages.dev) and tap a match marked **Live**. If none is live, open one from **Upcoming** or **Results**.
+> 2. Sign up as a fan, tap **Predict over N**, then drag the dial. The range buttons follow it.
 > 3. Lock your pick. When the over ends you see your points, and a celebration if you called it.
-> 4. Open **Ranks** to find yourself on the board.
+> 4. Open the **Ranks** tab to find yourself on the board.
 > 5. Tap the round chat button and ask "Who is the top scorer?"
 
 No account ships with a known password. Sign up as a fan on the live site. See [Test logins](#test-logins).
@@ -123,7 +123,7 @@ flowchart LR
 
 - [Features](#features)
 - [Prediction game](#prediction-game)
-- [Pages](#pages)
+- [Sitemap](#sitemap)
 - [Getting started](#getting-started)
 - [Test logins](#test-logins)
 - [Configuration](#configuration)
@@ -150,7 +150,7 @@ flowchart LR
 - An AI summary with three highlights when an innings ends. The facts come from the stored balls; the AI only rewrites them and is rejected if it changes a number.
 - Installable as a phone app (PWA). Once opened online, it reopens offline and shows the last scorecard it saw.
 
-Two simulated matches are always on. The match with id `demo` bowls a ball every 2 seconds and replays forever. The tournament's current fixture bowls every 20 seconds, which leaves fans a full over to make a pick. Real fixtures from CricketData.org have their own page.
+Tournament fixtures are simulated, and the current one bowls a ball every 20 seconds, which leaves fans a full over to make a pick. Real fixtures from CricketData.org have their own page.
 
 ## Prediction game
 
@@ -164,18 +164,37 @@ Before an over starts, pick a run range. In T20 the ranges are `0-5`, `6-10` and
 
 One prediction per fan per over. The over locks when its first ball is bowled. Points are awarded when it ends.
 
-## Pages
+## Sitemap
+
+Every view has its own address, and the app uses `#` routes, so these work on the [live site](https://krikbuzzlive.pages.dev) and locally. Any other address opens the home page. The routes come from `frontend/src/utils/useRoute.ts`.
 
 | Address | Page |
 |---|---|
-| `#/` | Featured live match, then all matches grouped Live, Upcoming, Results |
-| `#/match/:id/:tab` | Match centre. Tabs: `overview` (default), `commentary`, `scorecard`, `statistics`, `overs`, `predict`, `leaderboard`, `chat` |
-| `#/leaderboard` | Prediction leaderboard with a match picker |
-| `#/series` | Points table and series leaders |
-| `#/news` | Match stories |
-| `#/archives` | Completed matches |
-| `#/real` | Real fixtures (CricketData.org) |
-| `#/admin` | Admin console |
+| [`#/`](https://krikbuzzlive.pages.dev/#/) | Home. Featured live match, then all matches grouped Live, Upcoming, Results |
+| `#/match/:id` | Match centre, overview tab (the default, left out of the address) |
+| `#/match/:id/commentary` | Ball-by-ball commentary |
+| `#/match/:id/scorecard` | Scorecard |
+| `#/match/:id/squads` | Squads |
+| `#/match/:id/statistics` | Statistics |
+| `#/match/:id/overs` | Over by over |
+| `#/match/:id/predict` | Predict the next over |
+| `#/match/:id/leaderboard` | Match leaderboard (the Ranks tab) |
+| `#/match/:id/chat` | Live fan chat |
+| [`#/leaderboard`](https://krikbuzzlive.pages.dev/#/leaderboard) | Prediction leaderboard with a match picker |
+| [`#/series`](https://krikbuzzlive.pages.dev/#/series) | Standings and series leaders |
+| `#/series/:competition` | One competition's standings |
+| [`#/teams`](https://krikbuzzlive.pages.dev/#/teams) | All teams |
+| `#/team/:code` | Team page, schedule tab (the default) |
+| `#/team/:code/standings` | Team standings |
+| `#/team/:code/stats` | Team stats |
+| `#/team/:code/squad` | Team squad |
+| `#/player/:code/:slug` | Player page |
+| [`#/news`](https://krikbuzzlive.pages.dev/#/news) | Match stories |
+| [`#/archives`](https://krikbuzzlive.pages.dev/#/archives) | Completed matches |
+| [`#/real`](https://krikbuzzlive.pages.dev/#/real) | Real fixtures (CricketData.org) |
+| [`#/admin`](https://krikbuzzlive.pages.dev/#/admin) | Admin console (admin account only) |
+
+Match ids look like `m-t20-01` or `w-odi-07`. Open a match from the home page to see its id in the address.
 
 ## Getting started
 
@@ -219,7 +238,7 @@ Set in `server/.env` locally or as host environment variables. Never commit real
 | `ADMIN_EMAIL` | `admin@krikbuzz.live` | Admin account email |
 | `ADMIN_PASSWORD` | none | Creates the admin account |
 | `PORT` | `8787` | HTTP and WebSocket port |
-| `BALL_INTERVAL_MS` | `20000` | Pace of tournament matches. The `demo` match ignores it and always bowls every 2 s |
+| `BALL_INTERVAL_MS` | `20000` | Pace of tournament matches |
 | `TRUST_PROXY` | off | `1` only behind a proxy that sets `X-Forwarded-For` |
 | `GEMINI_API_KEY` | none | AI commentary, moderation, Ask phrasing |
 | `GROQ_API_KEY` | none | Backup AI provider |
