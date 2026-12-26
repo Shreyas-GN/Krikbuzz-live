@@ -5,7 +5,7 @@ import { fallbackBallCommentary } from '../src/integrations/ai.js';
 import { emitNextBallD1 } from '../src/match/matchLogic.js';
 import { DEMO_BALL_INTERVAL_MS, DEMO_MATCH_ID } from '../src/match/formats.js';
 import { deliveryDelayMs, Registry } from '../src/match/rooms.js';
-import { ensureDemoMatch, seedTournament } from '../src/tournament/tournament.js';
+import { demoteStrayLiveMatches, ensureDemoMatch, resolveLiveMatch, seedTournament } from '../src/tournament/tournament.js';
 import { createTestD1 } from './helpers/testdb.js';
 
 /** The demo match bowls a ball every 6 s; the observed gap may exceed that by database write latency. */
@@ -99,4 +99,35 @@ describe('demo match pace', () => {
       expect(fan.arrivals[i].at - fan.arrivals[i - 1].at).toBeLessThan(DEMO_MAX_GAP_MS);
     }
   }, 40_000);
+});
+
+describe('tournament fixtures stay upcoming while the demo loops', () => {
+  it('finishing the demo match does not activate a tournament fixture', async () => {
+    const db = await createTestD1();
+    await seedTournament(db, fallbackBallCommentary);
+    const liveId = await resolveLiveMatch(db);
+    const liveBefore = await db.prepare("SELECT COUNT(*) AS n FROM matches WHERE series IS NOT NULL AND status = 'live'").first<{ n: number }>();
+    expect(liveBefore?.n).toBe(1);
+
+    let completed = false;
+    for (let i = 0; i < 400 && !completed; i += 1) {
+      const r = await emitNextBallD1(db, DEMO_MATCH_ID, fallbackBallCommentary);
+      completed = r.matchCompleted;
+      if (completed) expect(r.activatedMatchId).toBeNull();
+    }
+    expect(completed).toBe(true);
+    const liveAfter = await db.prepare("SELECT id FROM matches WHERE series IS NOT NULL AND status = 'live'").all<{ id: string }>();
+    expect(liveAfter.results.map((m) => m.id)).toEqual([liveId]);
+  }, 40_000);
+
+  it('returns stray live tournament matches to upcoming and keeps the running one', async () => {
+    const db = await createTestD1();
+    await seedTournament(db, fallbackBallCommentary);
+    const liveId = await resolveLiveMatch(db);
+    await db.prepare("UPDATE matches SET status = 'live' WHERE series IS NOT NULL AND status = 'upcoming' AND id IN (SELECT id FROM matches WHERE status = 'upcoming' LIMIT 3)").run();
+    expect(await demoteStrayLiveMatches(db, liveId)).toBe(3);
+    expect(await demoteStrayLiveMatches(db, liveId)).toBe(0); // idempotent
+    const live = await db.prepare("SELECT id FROM matches WHERE series IS NOT NULL AND status = 'live'").all<{ id: string }>();
+    expect(live.results.map((m) => m.id)).toEqual([liveId]);
+  });
 });

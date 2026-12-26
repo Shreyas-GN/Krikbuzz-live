@@ -22,7 +22,7 @@ import { createDb, migrate } from './core/db.js';
 import { app } from './index.js';
 import { Registry } from './match/rooms.js';
 import { fallbackBallCommentary } from './integrations/ai.js';
-import { ensureDemoMatch, resolveLiveMatch, seedTournament } from './tournament/tournament.js';
+import { demoteStrayLiveMatches, ensureDemoMatch, resolveLiveMatch, seedTournament } from './tournament/tournament.js';
 import { DEMO_MATCH_ID } from './match/formats.js';
 
 const MATCH_ID_PATTERN = /^[a-z0-9][a-z0-9_-]{0,63}$/i;
@@ -58,6 +58,8 @@ async function main(): Promise<void> {
   await seedTournament(db, fallbackBallCommentary);
   await ensureDemoMatch(db);
   const liveMatchId = await resolveLiveMatch(db);
+  const demoted = await demoteStrayLiveMatches(db, liveMatchId);
+  if (demoted > 0) console.log(JSON.stringify({ level: 'info', event: 'stray_live_matches_demoted', count: demoted }));
   // The demo match is always live alongside the tournament's current fixture.
   const rooms = new Registry(db, ai, liveMatchId ? [DEMO_MATCH_ID, liveMatchId] : [DEMO_MATCH_ID]);
   rooms.start();

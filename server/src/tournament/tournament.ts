@@ -274,3 +274,18 @@ export async function resolveLiveMatch(db: Db): Promise<string | null> {
   await db.prepare("UPDATE matches SET status = 'live', current_innings = 1, target = NULL WHERE id = ?").bind(next.id).run();
   return next.id;
 }
+
+/**
+ * Only one tournament match runs at a time. Returns any other tournament match left 'live' (with nothing
+ * bowling it) to 'upcoming', so it is replayed from the first ball when its turn comes. Idempotent.
+ */
+export async function demoteStrayLiveMatches(db: Db, runningId: string | null): Promise<number> {
+  const res = await db
+    .prepare(
+      `UPDATE matches SET status = 'upcoming', current_innings = 1, target = NULL
+       WHERE series IS NOT NULL AND status IN ('live', 'innings_break') AND id IS NOT ?`
+    )
+    .bind(runningId)
+    .run();
+  return res.meta?.changes ?? 0;
+}

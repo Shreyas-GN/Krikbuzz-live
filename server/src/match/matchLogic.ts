@@ -723,8 +723,10 @@ export async function emitNextBallD1(
           .bind(JSON.stringify(inningsSummary), resultText, scoreA, scoreB, matchId)
           .run();
 
+        // Only a finished tournament match hands over to the next fixture. The looping demo match must not:
+        // nothing would run the fixture it activated, so it would sit "live" at 0/0 forever.
         const nextUpcomingSql = "SELECT id FROM matches WHERE status = 'upcoming' ORDER BY created_at ASC, rowid ASC LIMIT 1";
-        let nextUpcoming = await db.prepare(nextUpcomingSql).first<{ id: string }>();
+        let nextUpcoming = match.series ? await db.prepare(nextUpcomingSql).first<{ id: string }>() : null;
         if (!nextUpcoming && match.series && hooks.onNoUpcoming) {
           await hooks.onNoUpcoming(db);
           nextUpcoming = await db.prepare(nextUpcomingSql).first<{ id: string }>();
