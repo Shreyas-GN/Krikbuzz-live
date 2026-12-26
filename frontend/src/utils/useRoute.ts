@@ -42,7 +42,7 @@ export const standingsPath = (competition?: string | null) =>
 
 function parseRoute(hash: string): Route {
   const parts = hash.replace(/^#/, '').split('/').filter(Boolean);
-  if (parts[0] === 'match' && parts[1]) {
+  if (parts[0] === 'match' && parts[1] && parts[1] !== 'demo') {
     const tab = MATCH_TABS.find((t) => t === parts[2]) ?? 'overview';
     return { page: 'match', matchId: decodeURIComponent(parts[1]), tab };
   }

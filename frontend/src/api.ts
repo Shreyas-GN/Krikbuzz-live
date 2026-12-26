@@ -121,7 +121,12 @@ export const api = {
       body: JSON.stringify({ email, password }),
     }),
 
-  getMatches: () => apiRequest<{ matches: MatchInfo[] }>('/api/matches'),
+  // The always-live `demo` match exists for the API contract and tests; the site does not list it.
+  getMatches: () =>
+    apiRequest<{ matches: MatchInfo[] }>('/api/matches').then((r) => ({
+      ...r,
+      matches: r.matches.filter((m) => m.id !== 'demo'),
+    })),
 
   getSeries: (competition?: string) =>
     apiRequest<CompetitionTable & { standings: SeriesStanding[] }>(
