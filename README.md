@@ -15,7 +15,7 @@ A live cricket match centre. Scores, commentary and win probability update on th
 ![Turso](https://img.shields.io/badge/database-Turso%20libSQL-4ff8d2?labelColor=0b0b0e)
 [![License: MIT](https://img.shields.io/badge/license-MIT-e3ae00)](LICENSE)
 
-[Features](#features) · [Getting started](#getting-started) · [API](#api-reference) · [Architecture](ARCHITECTURE.md) · [Contributing](CONTRIBUTING.md)
+[Live demo](https://krikbuzzlive.pages.dev) · [Demo match](https://krikbuzzlive.pages.dev/#/match/demo) · [Features](#features) · [Getting started](#getting-started) · [API](#api-reference) · [Architecture](ARCHITECTURE.md) · [Contributing](CONTRIBUTING.md)
 
 </div>
 
@@ -47,8 +47,9 @@ Two simulated matches are always on. The match with id `demo` bowls a ball every
 
 - Live scoreboard, ball-by-ball commentary, scorecard, statistics and over-by-over views.
 - Win probability bar.
-- Over predictions with leaderboards for one match, all matches, or longest streak.
+- Over predictions with a drag-to-guess runs slider (the three range buttons stay), a celebration when you call an over right, and a community leaderboard with a podium, live rank movement and your own position pinned in view. Boards cover one match, all matches, or longest streak.
 - Live chat. Abusive messages are blocked.
+- Mobile first: Umpire AI opens as a resizable bottom sheet, and overlays lock the page behind them.
 - "Ask the match": answers come only from recorded match data, and anything it can't know is refused.
 - Auto-written news, archives of finished matches, standings, teams, squads and player pages.
 - Reconnects after a dropped connection and fills in the balls you missed.
@@ -103,6 +104,8 @@ No account ships with a known password. The admin is created on first start from
 | Admin | `admin@krikbuzz.live` | Your `ADMIN_PASSWORD` (`change-me-strong-password` in the example file) |
 | Fan | Any | Sign up in the app. Signup always creates a fan |
 
+**Local and hosted.** On the hosted app anyone can sign up as a fan straight away, with no pre-seeded login. `POST /api/matches/:id/simulate` and `#/admin` need the admin account, whose password is the `ADMIN_PASSWORD` set in the host's environment. It is not published here.
+
 ## Configuration
 
 Set in `server/.env` locally or as host environment variables. Never commit real values.
@@ -124,14 +127,24 @@ Set in `server/.env` locally or as host environment variables. Never commit real
 
 ## Feature status
 
+Codes are the requirement IDs from the assessment brief.
+
+| Code | Requirement | Status |
+|---|---|---|
+| M1 | Auth and roles (`fan` / `admin`, enforced on the server) | Working, tested. Signup always creates a fan; admin routes return 403 otherwise |
+| M2 | Sequenced live feed and scoreboard | Working, tested |
+| M3 | Realtime WebSocket (`demo` bowls every 2 s) and `since=<seq>` replay | Working, tested (`demoPace`, `matchroom`) |
+| M4 | Predictions, locking, scoring (10 / 3), leaderboards | Working, tested |
+| M5 | Fan chat, 5 messages per 10 s limit (429), AI moderation (422) | Working. Blocklist only without an AI key |
+| M6 | Non-blocking AI commentary and grounded "Ask the match" | Working. Templates without an AI key |
+| M7 | Responsive mobile UI, loading, empty and error states, accessibility | Working. Checked by hand |
+| G2 | AI innings summary (3 highlights) | Working, tested. Template text without an AI key |
+| Bonus | PWA with offline scorecard | Working. Checked in Chrome by stopping the server and reloading |
+
+Everything else:
+
 | Feature | Status |
 |---|---|
-| Simulator, live feed, reconnect replay | Working, tested. `demo` bowls every 2 s, with a test |
-| AI innings summary (3 highlights) | Working, tested. Template text without an AI key |
-| PWA, offline scorecard | Working. Checked in Chrome by stopping the server and reloading |
-| Predictions, scoring, leaderboards | Working, tested |
-| Chat and moderation | Working. Blocklist only without an AI key |
-| AI commentary and Ask | Working. Templates without an AI key |
 | Win probability, news, archives, standings | Working |
 | T20 and ODI tournaments, squads, players | Working |
 | Real fixtures | Working with a key, 503 without |
