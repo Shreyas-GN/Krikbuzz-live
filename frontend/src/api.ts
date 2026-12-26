@@ -9,8 +9,6 @@ import type {
   LeaderboardScope,
   MatchInfo,
   PickDistribution,
-  PlayerBatterLeader,
-  PlayerBowlerLeader,
   RealFeed,
   Prediction,
   Scorecard,

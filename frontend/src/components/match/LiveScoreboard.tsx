@@ -17,7 +17,7 @@ import { CurrentOverTracker } from './CurrentOverTracker';
 import { LastBallStrip } from './LastBallStrip';
 import { MomentumSparkline } from './MomentumSparkline';
 import { WinProbability } from './WinProbability';
-import { formatLabel, maxBallsOf, oversOf, resultLine, stateOf, whenLabel, winnerOf } from '../../utils/matchMeta';
+import { formatLabel, maxBallsOf, oversOf, resultLine, whenLabel, winnerOf } from '../../utils/matchMeta';
 import { teamBrand } from '../../utils/teams';
 
 interface LiveScoreboardProps {

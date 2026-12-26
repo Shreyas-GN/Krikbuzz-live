@@ -37,7 +37,7 @@ import { OverResultToast, type OverResult } from './components/fans/OverResultTo
 import { LeaderboardTable } from './components/fans/LeaderboardTable';
 import { ScopedLeaderboard } from './components/fans/ScopedLeaderboard';
 import { LiveChat } from './components/fans/LiveChat';
-import { BottomNavigation, sectionFor, type NavSection } from './components/layout/BottomNavigation';
+import { BottomNavigation, type NavSection } from './components/layout/BottomNavigation';
 import { PrimaryNav } from './components/layout/PrimaryNav';
 import { BrandMark } from './components/layout/BrandMark';
 import { AuthModal } from './components/account/AuthModal';
@@ -694,7 +694,6 @@ export function App() {
     />
   );
 
-  const today = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
   const activeMatchId = route.page === 'match' ? route.matchId : selectedMatchId;
   const columns = 'kb-stagger grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:gap-7';
 
@@ -938,7 +937,6 @@ export function App() {
             onTab={(tab) => go(teamPath(route.code, tab))}
             onBack={() => go('/teams')}
             onOpenMatch={(id) => go(matchPath(id))}
-            onOpenTeam={(code) => go(teamPath(code))}
             onOpenPlayer={(team, slug) => go(playerPath(team, slug))}
             onOpenStandings={(id) => go(standingsPath(id))}
           />

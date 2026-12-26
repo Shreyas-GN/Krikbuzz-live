@@ -154,7 +154,7 @@ export interface AiKeys {
 }
 export type AiConfig = AiKeys | string | undefined;
 
-export function normalizeAi(config: AiConfig): AiKeys {
+function normalizeAi(config: AiConfig): AiKeys {
   return typeof config === 'string' ? { gemini: config } : (config ?? {});
 }
 

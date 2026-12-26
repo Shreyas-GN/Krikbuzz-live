@@ -52,7 +52,7 @@ const specFor = (format: string): FormatSpec => (format === 'ODI' || format === 
 
 export const oversFor = (format: PlayedFormat): number => FORMAT_SPECS[format].overs;
 export const outcomeProfile = (format: string, gender: Gender): OutcomeProfile => specFor(format).profile[gender];
-export const parRunsPerBall = (format: string, gender: Gender): number => specFor(format).parRunsPerBall[gender];
+const parRunsPerBall = (format: string, gender: Gender): number => specFor(format).parRunsPerBall[gender];
 export const parRunRate = (format: string, gender: Gender): number => parRunsPerBall(format, gender) * 6;
 /**
  * The always-live demo match the brief requires: at least one delivery every 3 s, looping forever.

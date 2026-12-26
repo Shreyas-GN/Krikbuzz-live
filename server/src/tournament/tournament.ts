@@ -81,7 +81,7 @@ export function fixturesForLeg(leg: number): Fixture[] {
   return out;
 }
 
-export const matchIdFor = (f: Fixture): string => `${f.competition.id}-${String(f.no).padStart(2, '0')}`;
+const matchIdFor = (f: Fixture): string => `${f.competition.id}-${String(f.no).padStart(2, '0')}`;
 
 function matchTitle(f: Fixture): string {
   const a = getTeam(f.teamA)?.name ?? f.teamA;

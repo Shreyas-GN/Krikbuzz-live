@@ -66,7 +66,7 @@ function safeLogo(url: string | undefined): string | null {
   return url && /^https:\/\/g\.cricapi\.com\//.test(url) ? url : null;
 }
 
-export function normalizeMatch(item: UpstreamItem): RealMatch | null {
+function normalizeMatch(item: UpstreamItem): RealMatch | null {
   if (!item.id || !item.t1 || !item.t2) return null;
   const state: RealMatchState = item.ms === 'live' ? 'live' : item.ms === 'result' ? 'result' : 'upcoming';
   const a = parseTeam(item.t1);

@@ -42,9 +42,6 @@ export const teamBrand = (code: string): TeamBrand => {
   return { ...FALLBACK, code, short: code.toUpperCase().slice(0, 3), name: code };
 };
 
-export const teamName = (code: string): string => teamBrand(code).name;
-export const teamShort = (code: string): string => teamBrand(code).short;
-
 /** Black or white text, whichever reads better on the team colour. */
 export function inkFor(hex: string): string {
   const n = parseInt(hex.slice(1), 16);

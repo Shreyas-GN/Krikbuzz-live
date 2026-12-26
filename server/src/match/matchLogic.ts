@@ -462,7 +462,7 @@ type DeliveryOutcome = Pick<BallRecord, 'runs' | 'extras' | 'extra_type' | 'is_w
 const WICKET_TYPES = ['caught', 'caught', 'bowled', 'lbw', 'run out', 'stumped'];
 const NO_BALL_BAT_RUNS = [0, 0, 1, 4];
 
-export function pickDeliveryOutcome(profile: OutcomeProfile, rand: () => number = Math.random): DeliveryOutcome {
+function pickDeliveryOutcome(profile: OutcomeProfile, rand: () => number = Math.random): DeliveryOutcome {
   const r = rand();
   const clean = (runs: number): DeliveryOutcome => ({
     runs,
@@ -623,7 +623,7 @@ export function simulateMatch(
 }
 
 /** "176/6 (19.4)" style line shown on score cards. */
-export function formatScore(runs: number, wickets: number, legalBalls: number): string {
+function formatScore(runs: number, wickets: number, legalBalls: number): string {
   return `${runs}/${wickets} (${oversFromLegal(legalBalls)})`;
 }
 

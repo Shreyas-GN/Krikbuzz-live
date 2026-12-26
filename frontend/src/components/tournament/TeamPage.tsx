@@ -32,12 +32,11 @@ interface TeamPageProps {
   onTab: (tab: TeamTab) => void;
   onBack: () => void;
   onOpenMatch: (id: string) => void;
-  onOpenTeam: (code: string) => void;
   onOpenPlayer: (team: string, slug: string) => void;
   onOpenStandings: (competition: string) => void;
 }
 
-export function TeamPage({ code, tab, onTab, onBack, onOpenMatch, onOpenTeam, onOpenPlayer, onOpenStandings }: TeamPageProps) {
+export function TeamPage({ code, tab, onTab, onBack, onOpenMatch, onOpenPlayer, onOpenStandings }: TeamPageProps) {
   const [data, setData] = useState<TeamPageData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [statView, setStatView] = useState<'batting' | 'bowling'>('batting');

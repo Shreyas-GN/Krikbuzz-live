@@ -46,7 +46,7 @@ const BOWLING_LABEL: Record<string, string> = {
 
 export const bowlingLabel = (code: string): string => BOWLING_LABEL[code] ?? code;
 
-export function shortName(full: string): string {
+function shortName(full: string): string {
   const [first, ...rest] = full.split(' ');
   return rest.length === 0 ? first : `${first[0]}. ${rest.join(' ')}`;
 }
@@ -261,8 +261,8 @@ const TEAM_BY_CODE = new Map(TEAMS.map((t) => [t.code, t]));
 
 export const getTeam = (code: string): Team | undefined => TEAM_BY_CODE.get(code);
 
-export const PLAYING_XI_SIZE = 11;
-export const BOWLERS_USED = 5;
+const PLAYING_XI_SIZE = 11;
+const BOWLERS_USED = 5;
 
 /** Playing XI in batting order. */
 export const playingXI = (t: Team): Player[] => t.squad.slice(0, PLAYING_XI_SIZE);

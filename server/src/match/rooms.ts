@@ -50,7 +50,7 @@ const BALL_INTERVAL_OVERRIDE_MS = (() => {
   return Number.isFinite(raw) && raw >= 1000 && raw <= 30_000 ? Math.round(raw) : null;
 })();
 /** Gap between deliveries: BALL_INTERVAL_MS if set, otherwise the format's own pace (T20 20 s, ODI 10 s). */
-export const ballIntervalMs = (format: string): number => BALL_INTERVAL_OVERRIDE_MS ?? ballIntervalFor(format);
+const ballIntervalMs = (format: string): number => BALL_INTERVAL_OVERRIDE_MS ?? ballIntervalFor(format);
 /** The demo match ignores BALL_INTERVAL_MS: its pace is part of the public contract. */
 export const deliveryDelayMs = (matchId: string, format: string): number =>
   matchId === DEMO_MATCH_ID ? DEMO_BALL_INTERVAL_MS : ballIntervalMs(format);
