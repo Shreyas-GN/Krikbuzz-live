@@ -783,8 +783,14 @@ export function App() {
         {route.page === 'matches' && (
           <div className="animate-panel-enter grid gap-12 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-x-10">
             <section aria-label="Featured match" className="min-w-0">
-              <p className="kb-eyebrow mb-3">{match?.status === 'completed' ? 'Latest result' : match?.status === 'upcoming' ? 'Up next' : 'Live now'}</p>
-              {scoreboard}
+              {!match && loading ? (
+                <div role="status" aria-label="Loading the live match" className="kb-skeleton h-72 !rounded-[14px]" />
+              ) : (
+                <>
+                  <p className="kb-eyebrow mb-3">{match?.status === 'completed' ? 'Latest result' : match?.status === 'upcoming' ? 'Up next' : 'Live now'}</p>
+                  {scoreboard}
+                </>
+              )}
 
               {match?.status === 'live' && <div className="mt-5">{predictFeatured}</div>}
 
