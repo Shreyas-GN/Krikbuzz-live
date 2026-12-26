@@ -15,7 +15,7 @@ A live cricket match centre. Scores, commentary and win probability update on th
 ![Turso](https://img.shields.io/badge/database-Turso%20libSQL-4ff8d2?labelColor=0b0b0e)
 [![License: MIT](https://img.shields.io/badge/license-MIT-e3ae00)](LICENSE)
 
-### [▶ Open the live demo](https://krikbuzzlive.pages.dev/#/match/demo)
+### [▶ Open the live demo](https://krikbuzzlive.pages.dev/)
 
 [Live site](https://krikbuzzlive.pages.dev) · [Requirements](#requirements-scorecard) · [Try it](#try-it-in-60-seconds) · [Architecture](#how-it-fits-together) · [Getting started](#getting-started) · [Known limits](#known-limits)
 
