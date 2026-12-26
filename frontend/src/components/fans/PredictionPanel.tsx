@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Check, Lock } from 'lucide-react';
 import type { Bucket, MatchFormat, PickDistribution, Prediction, Scorecard, User } from '../../types';
+import { RunsDial } from './RunsDial';
 import { bucketLabel, bucketsFor, nextPredictionOver, runsToBucket } from '../../utils/formats';
 import type { OverProgressionItem } from '../../utils/matchStats';
 
@@ -125,8 +126,20 @@ export function PredictionPanel({
           </div>
         )}
 
+        <RunsDial
+          format={format}
+          bucket={existingPrediction?.bucket ?? selectedBucket}
+          disabled={Boolean(existingPrediction) || submitting}
+          recentRuns={lastThree.map((o) => o.runs)}
+          onChange={(bucket) => {
+            setError(null);
+            setJustSubmitted(false);
+            setSelectedBucket(bucket);
+          }}
+        />
+
         <div
-          className={featured ? 'mt-4 grid grid-cols-3 gap-2' : 'mt-4 space-y-2'}
+          className={featured ? 'mt-3 grid grid-cols-3 gap-2' : 'mt-3 space-y-2'}
           role="radiogroup"
           aria-label="Select run range"
         >
@@ -154,7 +167,7 @@ export function PredictionPanel({
                   setJustSubmitted(false);
                   setSelectedBucket(b.value);
                 }}
-                className={`kb-poll-option flex w-full ${featured ? 'min-h-[88px] flex-col items-start justify-center gap-1 px-3' : 'min-h-[54px] items-center justify-between gap-3 px-4'} text-left transition-colors focus-visible:outline-2 focus-visible:outline-[var(--kb-text)] disabled:cursor-default ${
+                className={`kb-poll-option flex w-full ${featured ? 'min-h-[76px] flex-col items-start justify-center gap-1 px-3' : 'min-h-[54px] items-center justify-between gap-3 px-4'} text-left transition-colors focus-visible:outline-2 focus-visible:outline-[var(--kb-text)] disabled:cursor-default ${
                   isSelected
                     ? 'border-[var(--kb-green)] ring-1 ring-[var(--kb-green)]'
                     : 'hover:border-[var(--kb-text-2)]'

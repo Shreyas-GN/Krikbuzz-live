@@ -68,3 +68,8 @@ export function playLockCue() {
   playTone(740, 0.14, 'sine', 0.035, 0.06);
 }
 
+
+/** Rising arpeggio for a correct over prediction. */
+export function playWinCue() {
+  [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => playTone(freq, 0.22, 'sine', 0.05, i * 0.07));
+}

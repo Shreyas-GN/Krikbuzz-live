@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { X } from 'lucide-react';
+import { useScrollLock } from '../../utils/useScrollLock';
 
 interface PredictionSheetProps {
   open: boolean;
@@ -13,6 +14,7 @@ interface PredictionSheetProps {
 /** Bottom sheet that holds the prediction panel, opened from the fixed bar on every page. */
 export function PredictionSheet({ open, onClose, over, children }: PredictionSheetProps) {
   const closeRef = useRef<HTMLButtonElement>(null);
+  useScrollLock(open);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -21,11 +23,8 @@ export function PredictionSheet({ open, onClose, over, children }: PredictionShe
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKey);
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
     return () => {
       window.removeEventListener('keydown', onKey);
-      document.body.style.overflow = previousOverflow;
     };
   }, [open, onClose]);
 
@@ -38,9 +37,9 @@ export function PredictionSheet({ open, onClose, over, children }: PredictionShe
         aria-label="Close prediction"
         tabIndex={-1}
         onClick={onClose}
-        className="absolute inset-0 bg-black/55"
+        className="absolute inset-0 touch-none bg-black/55"
       />
-      <div className="animate-modal-in absolute inset-x-0 bottom-0 mx-auto max-h-[85vh] max-w-[560px] overflow-y-auto rounded-t-[20px] bg-[var(--kb-bg)] px-3.5 pb-[max(2rem,env(safe-area-inset-bottom))] pt-2 shadow-[0_0_0_1px_var(--kb-border-soft)] sm:relative sm:inset-auto sm:rounded-[20px] sm:pb-6">
+      <div className="animate-modal-in absolute inset-x-0 bottom-0 mx-auto max-h-[88dvh] max-w-[560px] overflow-y-auto overscroll-contain rounded-t-[20px] bg-[var(--kb-bg)] px-3.5 pb-[max(2rem,env(safe-area-inset-bottom))] pt-2 shadow-[0_0_0_1px_var(--kb-border-soft)] sm:relative sm:inset-auto sm:rounded-[20px] sm:pb-6">
         <div className="mx-auto mb-2 h-1 w-9 rounded-full bg-[var(--kb-border)] sm:hidden" aria-hidden="true" />
         <div className="mb-2 flex justify-end">
           <button

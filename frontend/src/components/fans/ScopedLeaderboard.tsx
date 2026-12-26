@@ -12,10 +12,12 @@ const SCOPES: Array<{ value: LeaderboardScope; label: string; hint: string }> = 
 interface ScopedLeaderboardProps {
   matchId: string;
   currentUser: User | null;
+  onRequireAuth?: () => void;
+  onPredict?: () => void;
 }
 
 /** Leaderboard page body: scope tabs over the same table. Streak scope shows the streak in the "Points" slot's hint. */
-export function ScopedLeaderboard({ matchId, currentUser }: ScopedLeaderboardProps) {
+export function ScopedLeaderboard({ matchId, currentUser, onRequireAuth, onPredict }: ScopedLeaderboardProps) {
   const [scope, setScope] = useState<LeaderboardScope>('match');
   const [entries, setEntries] = useState<LeaderboardEntry[]>([]);
   const [loading, setLoading] = useState(true);
@@ -46,7 +48,7 @@ export function ScopedLeaderboard({ matchId, currentUser }: ScopedLeaderboardPro
 
   return (
     <div>
-      <div role="tablist" aria-label="Leaderboard scope" className="mb-3 flex flex-wrap gap-2">
+      <div role="tablist" aria-label="Leaderboard scope" className="mb-3 grid grid-cols-3 gap-2">
         {SCOPES.map((s) => (
           <button
             key={s.value}
@@ -54,7 +56,7 @@ export function ScopedLeaderboard({ matchId, currentUser }: ScopedLeaderboardPro
             role="tab"
             aria-selected={scope === s.value}
             onClick={() => setScope(s.value)}
-            className={`kb-btn min-h-[38px] px-4 ${scope === s.value ? 'kb-btn-primary' : 'kb-btn-secondary'}`}
+            className={`kb-btn min-h-[44px] px-2 ${scope === s.value ? 'kb-btn-primary' : 'kb-btn-secondary'}`}
           >
             {s.label}
           </button>
@@ -64,7 +66,16 @@ export function ScopedLeaderboard({ matchId, currentUser }: ScopedLeaderboardPro
         {active.hint}
         {scope === 'streak' && entries.length > 0 && ` · leader: ${entries[0].streak ?? 0} in a row`}
       </p>
-      <LeaderboardTable entries={entries} currentUser={currentUser} loading={loading} error={error} />
+      <LeaderboardTable
+        entries={entries}
+        currentUser={currentUser}
+        loading={loading}
+        error={error}
+        metric={scope === 'streak' ? 'streak' : 'points'}
+        movementKey={`${matchId}:${scope}`}
+        onRequireAuth={onRequireAuth}
+        onPredict={onPredict}
+      />
     </div>
   );
 }

@@ -25,7 +25,7 @@ import type {
 } from './types';
 import { deriveInningsStats } from './utils/matchStats';
 import { nextPredictionOver } from './utils/formats';
-import { playBallCue, playLockCue, type BallCue } from './utils/soundEffects';
+import { playBallCue, playLockCue, playWinCue, type BallCue } from './utils/soundEffects';
 import { readSession, readStorage, writeSession, writeStorage } from './utils/safeStorage';
 import { LiveScoreboard } from './components/match/LiveScoreboard';
 import { MatchStatsTabs } from './components/match/MatchStatsTabs';
@@ -33,6 +33,7 @@ import { MatchCommentary } from './components/match/MatchCommentary';
 import { AskMatch } from './components/fans/AskMatch';
 import { PredictionPanel } from './components/fans/PredictionPanel';
 import { PredictionSheet } from './components/fans/PredictionSheet';
+import { OverResultToast, type OverResult } from './components/fans/OverResultToast';
 import { LeaderboardTable } from './components/fans/LeaderboardTable';
 import { ScopedLeaderboard } from './components/fans/ScopedLeaderboard';
 import { LiveChat } from './components/fans/LiveChat';
@@ -113,6 +114,7 @@ export function App() {
   const [user, setUser] = useState<User | null>(initialAuth.user);
 
   const [predictions, setPredictions] = useState<Prediction[]>([]);
+  const [overResult, setOverResult] = useState<OverResult | null>(null);
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
   const [leaderboardError, setLeaderboardError] = useState<string | null>(null);
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
@@ -122,6 +124,13 @@ export function App() {
   const [inningsSummary, setInningsSummary] = useState<InningsSummary | null>(null);
   const [lastLive, setLastLive] = useState<{ at: number; seq: number } | null>(null);
   const [feedStale, setFeedStale] = useState(false);
+
+  const predictionsRef = useRef<Prediction[]>([]);
+  predictionsRef.current = predictions;
+  const leaderboardRef = useRef<LeaderboardEntry[]>([]);
+  leaderboardRef.current = leaderboard;
+  const userRef = useRef<User | null>(null);
+  userRef.current = user;
 
   const lastSeqRef = useRef<number>(0);
   const flashTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -459,7 +468,10 @@ export function App() {
             if (token) {
               api
                 .getMyPredictions(selectedMatchId, token)
-                .then((res) => setPredictions(res.predictions))
+                .then((res) => {
+                  announceOverResult(res.predictions, msg.innings, msg.over, msg.actualRuns);
+                  setPredictions(res.predictions);
+                })
                 .catch(() => {});
             }
           }
@@ -511,6 +523,33 @@ export function App() {
     const batTeam = scorecard.innings === 2 ? match.team_b : match.team_a;
     document.title = `${batTeam} ${scorecard.runs}/${scorecard.wickets} (${scorecard.overs}) · Krikbuzz Live`;
   }, [scorecard, match]);
+
+  /** Shows the result card when the over the fan picked has just been scored (not for scores seen on load). */
+  function announceOverResult(next: Prediction[], innings: number, over: number, actualRuns: unknown) {
+    const before = predictionsRef.current.find((p) => p.innings === innings && p.over_num === over);
+    const after = next.find((p) => p.innings === innings && p.over_num === over);
+    if (!before || before.points_awarded !== null || !after || after.points_awarded === null) return;
+    // Predictions arrive newest first; unscored picks do not break a streak.
+    let streak = 0;
+    for (const p of next) {
+      if (p.points_awarded === null) continue;
+      if (p.points_awarded <= 0) break;
+      streak += 1;
+    }
+    const board = leaderboardRef.current;
+    const me = board.findIndex((e) => e.userId === userRef.current?.id);
+    if (after.points_awarded >= 10 && soundEnabledRef.current) playWinCue();
+    setOverResult({
+      points: after.points_awarded,
+      innings,
+      over,
+      bucket: after.bucket,
+      actualRuns: typeof actualRuns === 'number' ? actualRuns : 0,
+      streak,
+      rank: me >= 0 ? board.findIndex((e) => e.points === board[me].points) + 1 : null,
+      totalPoints: me >= 0 ? board[me].points : null,
+    });
+  }
 
   async function handlePredict(innings: number, over: number, bucket: Bucket) {
     if (!token) return;
@@ -623,6 +662,20 @@ export function App() {
       fanShare={fanShare}
       compact
       featured
+    />
+  );
+  const leaderboardWidget = (
+    <LeaderboardTable
+      variant="widget"
+      limit={5}
+      entries={leaderboard}
+      currentUser={user}
+      loading={loading}
+      error={leaderboardError}
+      movementKey={selectedMatchId}
+      onViewAll={() => handleTabChange('leaderboard')}
+      onRequireAuth={() => setAuthModalOpen(true)}
+      onPredict={() => setPredictOpen(true)}
     />
   );
   const chatPreview = (
@@ -743,7 +796,10 @@ export function App() {
                     limit={6}
                     onViewAll={openTab('commentary')}
                   />
-                  <div className="space-y-5">{chatPreview}</div>
+                  <div className="space-y-5">
+                    {leaderboardWidget}
+                    {chatPreview}
+                  </div>
                 </div>
               )}
 
@@ -793,6 +849,7 @@ export function App() {
                     />
                     <div className="space-y-5">
                       {match?.status === 'live' && predictCard}
+                      {leaderboardWidget}
                       {chatPreview}
                     </div>
                   </div>
@@ -827,12 +884,17 @@ export function App() {
                 )}
 
                 {route.tab === 'leaderboard' && (
-                  <LeaderboardTable
-                    entries={leaderboard}
-                    currentUser={user}
-                    loading={loading}
-                    error={leaderboardError}
-                  />
+                  <div className="max-w-xl">
+                    <LeaderboardTable
+                      entries={leaderboard}
+                      currentUser={user}
+                      loading={loading}
+                      error={leaderboardError}
+                      movementKey={selectedMatchId}
+                      onRequireAuth={() => setAuthModalOpen(true)}
+                      onPredict={() => handleTabChange('predict')}
+                    />
+                  </div>
                 )}
 
                 {route.tab === 'chat' && (
@@ -951,7 +1013,14 @@ export function App() {
                 ) : undefined
               }
             />
-            <ScopedLeaderboard matchId={selectedMatchId} currentUser={user} />
+            <div className="max-w-xl">
+              <ScopedLeaderboard
+                matchId={selectedMatchId}
+                currentUser={user}
+                onRequireAuth={() => setAuthModalOpen(true)}
+                onPredict={() => go(matchPath(selectedMatchId, 'predict'))}
+              />
+            </div>
             <button type="button" onClick={() => go(matchPath(selectedMatchId, 'predict'))} className="kb-btn kb-btn-primary mt-8">
               Make a prediction
               <span className="kb-btn-tile">
@@ -971,6 +1040,15 @@ export function App() {
         lockedBucket={lockedPick?.bucket ?? null}
         onPredict={() => setPredictOpen(true)}
       />
+
+      {overResult && (
+        <OverResultToast
+          key={`${overResult.innings}-${overResult.over}`}
+          result={overResult}
+          onClose={() => setOverResult(null)}
+          onOpenLeaderboard={() => handleTabChange('leaderboard')}
+        />
+      )}
 
       <AskMatch match={match} scorecard={scorecard} onAsk={handleAsk} />
       <PredictionSheet open={predictOpen} onClose={() => setPredictOpen(false)} over={pickTarget.over}>

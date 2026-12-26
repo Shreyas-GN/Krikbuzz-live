@@ -25,3 +25,30 @@ export function nextPredictionOver(scorecard: Scorecard | null): { innings: numb
 
 /** Display label: ranges use an en dash ("0–5"), open-ended ones are shown as-is. */
 export const bucketLabel = (bucket: Bucket): string => bucket.replace('-', '–');
+
+/** Highest run total shown on the prediction dial for each format (the last range is open-ended). */
+const DIAL_MAX: Record<MatchFormat, number> = { T10: 20, T20: 24, ODI: 16, TEST: 12 };
+
+export interface DialZone {
+  bucket: Bucket;
+  /** Lowest and highest run total on the dial that falls in this range (inclusive). */
+  from: number;
+  to: number;
+}
+
+/** The three ranges laid out along a 0..max runs dial, in order. */
+export function dialZones(format: MatchFormat = 'T20'): { max: number; zones: DialZone[] } {
+  const { buckets, limits } = FORMATS[format];
+  const max = DIAL_MAX[format];
+  return {
+    max,
+    zones: [
+      { bucket: buckets[0], from: 0, to: limits[0] },
+      { bucket: buckets[1], from: limits[0] + 1, to: limits[1] },
+      { bucket: buckets[2], from: limits[1] + 1, to: max },
+    ],
+  };
+}
+
+/** The run total a range's button snaps the dial to: the middle of the range. */
+export const zoneMidpoint = (zone: DialZone): number => Math.round((zone.from + zone.to) / 2);

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { ArrowRight, Check, Copy, MessageSquareText, Mic, MicOff, SquarePen, X } from 'lucide-react';
 import type { MatchInfo, Scorecard } from '../../types';
+import { useScrollLock } from '../../utils/useScrollLock';
 
 interface AskMatchProps {
   match?: MatchInfo | null;
@@ -57,13 +58,13 @@ export function AskMatch({ match, scorecard, onAsk }: AskMatchProps) {
     if (log) log.scrollTo({ top: log.scrollHeight, behavior: 'smooth' });
   }, [turns.length, loading]);
 
-  // Phones: lock the page behind the full-screen panel, and size the panel to the visual viewport so the
+  useScrollLock(open);
+
+  // Phones: size the panel to the visual viewport so the
   // on-screen keyboard never covers the composer. Only a mouse user gets the input focused on open.
   useEffect(() => {
     if (!open) return;
     if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) inputRef.current?.focus();
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
     const vv = window.visualViewport;
     const root = document.documentElement;
     const sync = () => {
@@ -81,7 +82,6 @@ export function AskMatch({ match, scorecard, onAsk }: AskMatchProps) {
     document.addEventListener('keydown', onKey);
     return () => {
       document.removeEventListener('keydown', onKey);
-      document.body.style.overflow = previousOverflow;
       vv?.removeEventListener('resize', sync);
       vv?.removeEventListener('scroll', sync);
       root.style.removeProperty('--kb-vvh');
@@ -207,7 +207,7 @@ export function AskMatch({ match, scorecard, onAsk }: AskMatchProps) {
         <section
           role="dialog"
           aria-label="Umpire AI chat"
-          className="kb-umpire-panel fixed inset-x-0 top-[var(--kb-vvt,0px)] z-50 flex h-[var(--kb-vvh,100dvh)] flex-col overflow-hidden sm:inset-auto sm:bottom-5 sm:right-5 sm:h-[min(640px,calc(100dvh-40px))] sm:w-[400px] sm:rounded-[22px]"
+          className="kb-umpire-panel fixed inset-x-0 top-[var(--kb-vvt,0px)] z-50 flex h-[var(--kb-vvh,100dvh)] flex-col overflow-hidden overscroll-contain sm:inset-auto sm:bottom-5 sm:right-5 sm:h-[min(640px,calc(100dvh-40px))] sm:w-[400px] sm:rounded-[22px]"
         >
           <header className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--kb-border-soft)] px-4 pb-3.5 pt-[max(0.875rem,env(safe-area-inset-top))] sm:pt-3.5">
             <div className="flex min-w-0 items-center gap-2.5">
