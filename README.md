@@ -15,7 +15,7 @@ A live cricket match centre. Scores, commentary and win probability update on th
 ![Turso](https://img.shields.io/badge/database-Turso%20libSQL-4ff8d2?labelColor=0b0b0e)
 [![License: MIT](https://img.shields.io/badge/license-MIT-e3ae00)](LICENSE)
 
-### [▶ Open the live site](https://krikbuzzlive.pages.dev)
+### [Open the live site](https://krikbuzzlive.pages.dev)
 
 [Live site](https://krikbuzzlive.pages.dev) · [Requirements](#requirements-scorecard) · [Try it](#try-it-in-60-seconds) · [Sitemap](#sitemap) · [Architecture](#how-it-fits-together) · [Getting started](#getting-started) · [Known limits](#known-limits)
 
@@ -44,10 +44,10 @@ A live cricket match centre. Scores, commentary and win probability update on th
 
 | | |
 |---|---|
-| **⚡ Live without refreshing** | Scores, commentary and win probability arrive over a WebSocket. After a dropped connection the app reconnects and fills in the balls you missed. |
-| **🎯 You play, not just watch** | Call each over's runs with a dial or three buttons. Exact range scores 10, one range away scores 3. Get it right and the screen celebrates. |
-| **🏆 A board that pulls people back** | Names, points, rank movement, streaks. Your own position stays pinned, with the gap to the next fan. |
-| **🧠 AI that can't make up stats** | Commentary and "Ask the match" run through code that rejects any number the data doesn't contain. No key set? The app still runs on plain templates. |
+| <img src="docs/assets/icons/live.svg" alt="" width="32" height="32"> | **Live without refreshing.** Scores, commentary and win probability arrive over a WebSocket. After a dropped connection the app reconnects and fills in the balls you missed. |
+| <img src="docs/assets/icons/predict.svg" alt="" width="32" height="32"> | **You play, not just watch.** Call each over's runs with a dial or three buttons. Exact range scores 10, one range away scores 3. Get it right and the screen celebrates. |
+| <img src="docs/assets/icons/leaderboard.svg" alt="" width="32" height="32"> | **A board that pulls people back.** Names, points, rank movement, streaks. Your own position stays pinned, with the gap to the next fan. |
+| <img src="docs/assets/icons/grounded.svg" alt="" width="32" height="32"> | **AI that can't make up stats.** Commentary and "Ask the match" run through code that rejects any number the data doesn't contain. No key set? The app still runs on plain templates. |
 
 ## Requirements scorecard
 
@@ -55,28 +55,28 @@ Codes are the requirement IDs from the assessment brief.
 
 | Code | Requirement | Status | See it |
 |---|---|---|---|
-| **M1** | Auth and roles (`fan` / `admin`, enforced on the server) | ✅ Tested | Sign up in the app. Admin routes return 403 to fans |
-| **M2** | Sequenced live feed and scoreboard | ✅ Tested | [Home](https://krikbuzzlive.pages.dev/#/), open a live match |
-| **M3** | Realtime WebSocket and `since=<seq>` replay | ✅ Tested | Open a live match. Test: `matchroom` |
-| **M4** | Predictions, locking, scoring (10 / 3), leaderboards | ✅ Tested | A match's **Predict** and **Ranks** tabs, and [Leaderboard](https://krikbuzzlive.pages.dev/#/leaderboard) |
-| **M5** | Fan chat, 5 messages per 10 s limit (429), AI moderation (422) | ✅ Works. Blocklist only without an AI key | A match's **Fan wire** (chat) tab |
-| **M6** | Non-blocking AI commentary and grounded "Ask the match" | ✅ Works. Templates without an AI key | Round chat button, bottom right of a match |
-| **M7** | Responsive mobile UI, loading, empty and error states, accessibility | ✅ Checked by hand | Open the site on a phone |
-| **G2** | AI innings summary (3 highlights) | ✅ Tested. Template text without an AI key | A match's overview, once an innings ends |
-| **Bonus** | PWA with offline scorecard | ✅ Checked in Chrome by stopping the server and reloading | Install it, go offline, reopen |
+| **M1** | Auth and roles (`fan` / `admin`, enforced on the server) | Tested | Sign up in the app. Admin routes return 403 to fans |
+| **M2** | Sequenced live feed and scoreboard | Tested | [Home](https://krikbuzzlive.pages.dev/#/), open a live match |
+| **M3** | Realtime WebSocket and `since=<seq>` replay | Tested | Open a live match. Test: `matchroom` |
+| **M4** | Predictions, locking, scoring (10 / 3), leaderboards | Tested | A match's **Predict** and **Ranks** tabs, and [Leaderboard](https://krikbuzzlive.pages.dev/#/leaderboard) |
+| **M5** | Fan chat, 5 messages per 10 s limit (429), AI moderation (422) | Works. Blocklist only without an AI key | A match's **Fan wire** (chat) tab |
+| **M6** | Non-blocking AI commentary and grounded "Ask the match" | Works. Templates without an AI key | Round chat button, bottom right of a match |
+| **M7** | Responsive mobile UI, loading, empty and error states, accessibility | Checked by hand | Open the site on a phone |
+| **G2** | AI innings summary (3 highlights) | Tested. Template text without an AI key | A match's overview, once an innings ends |
+| **Bonus** | PWA with offline scorecard | Checked in Chrome by stopping the server and reloading | Install it, go offline, reopen |
 
 <details>
 <summary><b>Everything else, and what is not done</b></summary>
 
 | Feature | Status |
 |---|---|
-| Win probability, news, archives, standings | ✅ Working |
-| T20 and ODI tournaments, squads, players | ✅ Working |
-| Real fixtures | ✅ Working with a key, 503 without |
-| Admin console | ✅ Working |
-| Multiple server instances | ⛔ Not supported |
-| Load test at 100,000 fans | ⛔ Not done |
-| Browser end-to-end tests | ⛔ Not written. UI checked by hand |
+| Win probability, news, archives, standings | Working |
+| T20 and ODI tournaments, squads, players | Working |
+| Real fixtures | Working with a key, 503 without |
+| Admin console | Working |
+| Multiple server instances | Not supported |
+| Load test at 100,000 fans | Not done |
+| Browser end-to-end tests | Not written. UI checked by hand |
 
 </details>
 
