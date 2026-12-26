@@ -1124,3 +1124,14 @@ html { overflow-x: clip; }
 }
 .kb-position[data-widget] { position: static; box-shadow: inset 0 0 0 1px var(--kb-border); }
 @media (min-width: 1024px) { .kb-position { bottom: 16px; } }
+
+/* Umpire AI on phones: a bottom sheet that leaves the page visible above it, not a full-screen takeover. */
+.kb-umpire-panel { height: min(62%, 540px); transition: height 260ms var(--kb-ease-out); }
+.kb-umpire-panel[data-expanded] { height: 92%; }
+.kb-umpire-panel[data-keyboard] { height: 100%; border-top-left-radius: 18px; border-top-right-radius: 18px; }
+@media (min-width: 640px) { .kb-umpire-panel, .kb-umpire-panel[data-expanded], .kb-umpire-panel[data-keyboard] { height: min(640px, calc(100dvh - 40px)); } }
+.kb-umpire-grab { display: flex; justify-content: center; flex-shrink: 0; padding: 10px 0 6px; cursor: grab; touch-action: none; }
+.kb-umpire-grab > span { width: 38px; height: 4px; border-radius: 999px; background: var(--kb-border); }
+@media (prefers-reduced-motion: reduce) { .kb-umpire-panel { transition: none; } }
+.kb-umpire-panel .kb-umpire-headline { font-size: clamp(30px, 9.5vw, 42px); }
+.kb-umpire-panel[data-expanded] .kb-umpire-headline { font-size: clamp(40px, 13vw, 56px); }

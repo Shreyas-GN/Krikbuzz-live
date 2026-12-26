@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
-import { ArrowRight, Check, Copy, MessageSquareText, Mic, MicOff, SquarePen, X } from 'lucide-react';
+import { ArrowRight, Check, Copy, Maximize2, MessageSquareText, Mic, MicOff, Minimize2, SquarePen, X } from 'lucide-react';
 import type { MatchInfo, Scorecard } from '../../types';
 import { useScrollLock } from '../../utils/useScrollLock';
 
@@ -31,6 +31,9 @@ export function AskMatch({ match, scorecard, onAsk }: AskMatchProps) {
   const [loading, setLoading] = useState(false);
   const [listening, setListening] = useState(false);
   const [copiedId, setCopiedId] = useState<number | null>(null);
+  const [expanded, setExpanded] = useState(false);
+  const [keyboardUp, setKeyboardUp] = useState(false);
+  const dragStartY = useRef<number | null>(null);
   const logRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
   const launcherRef = useRef<HTMLButtonElement | null>(null);
@@ -71,6 +74,8 @@ export function AskMatch({ match, scorecard, onAsk }: AskMatchProps) {
       if (!vv) return;
       root.style.setProperty('--kb-vvh', `${vv.height}px`);
       root.style.setProperty('--kb-vvt', `${vv.offsetTop}px`);
+      // The on-screen keyboard shrinks the visual viewport; the sheet then fills what is left above it.
+      setKeyboardUp(window.innerHeight - vv.height > 120);
       logRef.current?.scrollTo({ top: logRef.current.scrollHeight });
     };
     sync();
@@ -99,7 +104,19 @@ export function AskMatch({ match, scorecard, onAsk }: AskMatchProps) {
 
   function close() {
     setOpen(false);
+    setExpanded(false);
     launcherRef.current?.focus();
+  }
+
+  // Swipe the handle down to dismiss, up to expand; a plain tap toggles the size.
+  function handleGrabEnd(clientY: number) {
+    const start = dragStartY.current;
+    dragStartY.current = null;
+    if (start === null) return;
+    const dy = clientY - start;
+    if (dy > 70) close();
+    else if (dy < -50) setExpanded(true);
+    else if (Math.abs(dy) < 8) setExpanded((v) => !v);
   }
 
   async function send(text: string) {
@@ -204,12 +221,38 @@ export function AskMatch({ match, scorecard, onAsk }: AskMatchProps) {
       </button>
 
       {open && (
-        <section
-          role="dialog"
-          aria-label="Umpire AI chat"
-          className="kb-umpire-panel fixed inset-x-0 top-[var(--kb-vvt,0px)] z-50 flex h-[var(--kb-vvh,100dvh)] flex-col overflow-hidden overscroll-contain sm:inset-auto sm:bottom-5 sm:right-5 sm:h-[min(640px,calc(100dvh-40px))] sm:w-[400px] sm:rounded-[22px]"
+        <div
+          className="fixed inset-x-0 top-[var(--kb-vvt,0px)] z-50 flex h-[var(--kb-vvh,100dvh)] items-end justify-center overscroll-contain sm:pointer-events-none sm:inset-auto sm:bottom-5 sm:right-5 sm:top-auto sm:block sm:h-auto"
         >
-          <header className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--kb-border-soft)] px-4 pb-3.5 pt-[max(0.875rem,env(safe-area-inset-top))] sm:pt-3.5">
+          <button
+            type="button"
+            aria-label="Close chat"
+            tabIndex={-1}
+            onClick={close}
+            className="animate-fade-in absolute inset-0 touch-none bg-black/50 sm:hidden"
+          />
+          <section
+            role="dialog"
+            aria-label="Umpire AI chat"
+            data-expanded={expanded || undefined}
+            data-keyboard={keyboardUp || undefined}
+            className="kb-umpire-panel pointer-events-auto relative flex w-full flex-col overflow-hidden overscroll-contain rounded-t-[24px] sm:h-[min(640px,calc(100dvh-40px))] sm:w-[400px] sm:rounded-[22px]"
+          >
+            <div
+              className="kb-umpire-grab sm:hidden"
+              onPointerDown={(e) => {
+                dragStartY.current = e.clientY;
+                e.currentTarget.setPointerCapture(e.pointerId);
+              }}
+              onPointerUp={(e) => handleGrabEnd(e.clientY)}
+              onPointerCancel={() => {
+                dragStartY.current = null;
+              }}
+              aria-hidden="true"
+            >
+              <span />
+            </div>
+          <header className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--kb-border-soft)] px-4 pb-3 pt-1 sm:pb-3.5 sm:pt-3.5">
             <div className="flex min-w-0 items-center gap-2.5">
               <span className="kb-umpire-mark kb-umpire-mark-sm" aria-hidden="true">
                 <MessageSquareText className="h-3.5 w-3.5" />
@@ -227,6 +270,15 @@ export function AskMatch({ match, scorecard, onAsk }: AskMatchProps) {
                 className="kb-icon-btn disabled:opacity-35"
               >
                 <SquarePen className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setExpanded((v) => !v)}
+                aria-label={expanded ? 'Make chat smaller' : 'Make chat taller'}
+                aria-pressed={expanded}
+                className="kb-icon-btn sm:hidden"
+              >
+                {expanded ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
               </button>
               <button type="button" onClick={close} aria-label="Close chat" title="Close" className="kb-icon-btn">
                 <X className="h-4 w-4" />
@@ -355,7 +407,8 @@ export function AskMatch({ match, scorecard, onAsk }: AskMatchProps) {
               Umpire AI can make mistakes. The scorecard is the final word.
             </p>
           </div>
-        </section>
+          </section>
+        </div>
       )}
     </>
   );
