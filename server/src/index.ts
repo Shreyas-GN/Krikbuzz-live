@@ -60,15 +60,40 @@ export const app = new Hono<{ Bindings: AppEnv; Variables: { user: AuthUser } }>
 // Process-local helpers: the server runs as ONE instance, so these caches and rate limits are exact for it.
 // If it is ever scaled out, move the limiter to shared storage.
 const ttlCache = new Map<string, { at: number; value: unknown }>();
-async function cached<T>(key: string, ttlMs: number, load: () => Promise<T>): Promise<T> {
-  const now = Date.now();
-  const hit = ttlCache.get(key);
-  if (hit && now - hit.at < ttlMs) return hit.value as T;
-  const value = await load();
-  if (ttlCache.size > 500) ttlCache.clear();
-  ttlCache.set(key, { at: now, value });
-  return value;
+const inflightLoads = new Map<string, Promise<unknown>>();
+
+/** One load per key at a time, so a burst of requests after expiry costs a single database read. */
+function loadOnce<T>(key: string, load: () => Promise<T>): Promise<T> {
+  const running = inflightLoads.get(key);
+  if (running) return running as Promise<T>;
+  const p = load()
+    .then((value) => {
+      if (ttlCache.size > 500) ttlCache.clear();
+      ttlCache.set(key, { at: Date.now(), value });
+      return value;
+    })
+    .finally(() => inflightLoads.delete(key));
+  inflightLoads.set(key, p);
+  return p;
 }
+
+/**
+ * Serves from cache for `ttlMs`. With `staleMs`, an expired entry younger than ttlMs + staleMs is still
+ * returned at once while a single background refresh runs, so visitors do not wait on slow aggregate queries.
+ */
+async function cached<T>(key: string, ttlMs: number, load: () => Promise<T>, staleMs = 0): Promise<T> {
+  const hit = ttlCache.get(key);
+  const age = hit ? Date.now() - hit.at : Infinity;
+  if (hit && age < ttlMs) return hit.value as T;
+  if (hit && age < ttlMs + staleMs) {
+    loadOnce(key, load).catch(() => {});
+    return hit.value as T;
+  }
+  return loadOnce(key, load);
+}
+
+/** How long an expired aggregate (news, archives, standings, teams, players) may still be served while it refreshes. */
+const STALE_AGGREGATE_MS = 10 * 60_000;
 
 const hitLog = new Map<string, number[]>();
 /** Records an attempt and returns true when `key` exceeded `limit` attempts inside `windowMs`. */
@@ -326,7 +351,7 @@ app.get('/api/news', async (c) => {
   const stories = await cached('news', 10_000, async () => {
     const { matches, balls } = await loadNewsInputs(c.env.DB);
     return buildNews(matches, balls);
-  });
+  }, STALE_AGGREGATE_MS);
   return c.json({ stories });
 });
 
@@ -339,7 +364,7 @@ app.get('/api/archives', async (c) => {
   const all = await cached('archive', 10_000, async () => {
     const { matches, balls } = await loadNewsInputs(c.env.DB);
     return buildArchive(matches, balls);
-  });
+  }, STALE_AGGREGATE_MS);
   const start = (page - 1) * size;
   return c.json({
     entries: all.slice(start, start + size),
@@ -355,7 +380,7 @@ app.get('/api/series', async (c) => {
   if (competition !== undefined && !competitionById(competition)) {
     return c.json({ error: 'Unknown competition' }, 404);
   }
-  return c.json(await cached(`series:${competition ?? ''}`, 10_000, () => buildSeries(c.env.DB, competition)));
+  return c.json(await cached(`series:${competition ?? ''}`, 10_000, () => buildSeries(c.env.DB, competition), STALE_AGGREGATE_MS));
 });
 
 app.get('/api/competitions', (c) =>

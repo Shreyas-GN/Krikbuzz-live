@@ -108,6 +108,9 @@ async function apiRequest<T>(path: string, options: RequestInit = {}, token?: st
   return data as T;
 }
 
+const MATCHES_REUSE_MS = 1_500;
+let recentMatches: { at: number; promise: Promise<{ matches: MatchInfo[] }> } | null = null;
+
 export const api = {
   signup: (email: string, password: string, name: string) =>
     apiRequest<{ token: string; user: User }>('/api/auth/signup', {
@@ -122,11 +125,19 @@ export const api = {
     }),
 
   // The always-live `demo` match exists for the API contract and tests; the site does not list it.
-  getMatches: () =>
-    apiRequest<{ matches: MatchInfo[] }>('/api/matches').then((r) => ({
+  getMatches: () => {
+    // Start-up asks for the list twice in a row (pick the live match, then load it); reuse a very recent answer.
+    if (recentMatches && Date.now() - recentMatches.at < MATCHES_REUSE_MS) return recentMatches.promise;
+    const promise = apiRequest<{ matches: MatchInfo[] }>('/api/matches').then((r) => ({
       ...r,
       matches: r.matches.filter((m) => m.id !== 'demo'),
-    })),
+    }));
+    recentMatches = { at: Date.now(), promise };
+    promise.catch(() => {
+      if (recentMatches?.promise === promise) recentMatches = null;
+    });
+    return promise;
+  },
 
   getSeries: (competition?: string) =>
     apiRequest<CompetitionTable & { standings: SeriesStanding[] }>(
