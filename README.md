@@ -75,6 +75,7 @@ Codes are the requirement IDs from the assessment brief.
 | Real fixtures | Working with a key, 503 without |
 | Admin console | Working |
 | Multiple server instances | Not supported |
+| Fan-out check (50 sockets) and hosted smoke test | Scripts in `scripts/`, see Testing |
 | Load test at 100,000 fans | Not done |
 | Browser end-to-end tests | Not written. UI checked by hand |
 
@@ -325,7 +326,16 @@ Server tests run against a local libSQL file. Typecheck covers server and web ap
 $env:GEMINI_API_KEY = "<your key>"; cd server; npx vitest run tests/live-ai.test.ts
 ```
 
-Not covered: a remote Turso database, load behaviour, browser end-to-end flows.
+Two scripts run against any deployment, local or hosted (they need `server/node_modules`):
+
+```powershell
+node scripts/smoke.mjs https://<api-host> demo          # 15 contract checks: auth, replay, predictions, chat 422/429, ask, roles
+node scripts/load-test.mjs wss://<api-host> demo 50 30  # 50 sockets for 30 s: fan-out spread, ball gap, order, duplicates
+```
+
+Measured locally (one process, 50 sockets on `demo`, local SQLite): every live ball reached all 50 clients within 3 ms of each other (spread p95 2.8 ms), balls arrived 2.0 s apart, with no ordering faults or duplicates. This measures server fan-out only, not network latency, and not a remote Turso database. The smoke test creates one throwaway fan account per run.
+
+Not covered: 100,000-fan load, a remote Turso database, browser end-to-end flows, and the offline service worker (checked by hand in Chrome only).
 
 ## Deployment
 

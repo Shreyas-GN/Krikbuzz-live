@@ -143,7 +143,7 @@ app.post('/api/auth/signup', async (c) => {
     return c.json({ error: 'Email already registered' }, 409);
   }
 
-  const passwordHash = bcrypt.hashSync(parsed.data.password, 10);
+  const passwordHash = await bcrypt.hash(parsed.data.password, 10);
   const result = await c.env.DB.prepare(
     `INSERT INTO users (email, password_hash, name, role) VALUES (?, ?, ?, 'fan')`
   )
@@ -182,7 +182,7 @@ app.post('/api/auth/login', async (c) => {
     .bind(normalizedEmail)
     .first<{ id: number; email: string; password_hash: string; name: string; role: 'fan' | 'admin' }>();
 
-  const passwordOk = bcrypt.compareSync(parsed.data.password, row?.password_hash ?? DUMMY_HASH);
+  const passwordOk = await bcrypt.compare(parsed.data.password, row?.password_hash ?? DUMMY_HASH);
   if (!row || !passwordOk) {
     overLimit(throttleKey, LOGIN_FAILURE_LIMIT, LOGIN_WINDOW_MS);
     return c.json({ error: 'Invalid email or password' }, 401);
@@ -533,9 +533,9 @@ app.post('/api/matches/:id/predictions', requireAuth, async (c) => {
   const { innings, over, bucket } = parsed.data;
   const user = c.get('user');
 
-  const match = await c.env.DB.prepare('SELECT id, current_innings, format FROM matches WHERE id = ?')
+  const match = await c.env.DB.prepare('SELECT id, current_innings, format, overs FROM matches WHERE id = ?')
     .bind(matchId)
-    .first<{ id: string; current_innings: number; format: string }>();
+    .first<{ id: string; current_innings: number; format: string; overs: number }>();
 
   if (!match) {
     return c.json({ error: 'Match not found' }, 404);
@@ -548,6 +548,10 @@ app.post('/api/matches/:id/predictions', requireAuth, async (c) => {
 
   if (innings < match.current_innings) {
     return c.json({ error: 'Prediction locked: innings already completed' }, 409);
+  }
+
+  if (over > match.overs) {
+    return c.json({ error: `Invalid over: this match has ${match.overs} overs` }, 400);
   }
 
   // The lock check and the insert are ONE statement, so the database decides atomically: a ball

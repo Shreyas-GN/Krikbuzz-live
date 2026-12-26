@@ -186,6 +186,9 @@ describe('predictions and leaderboard', () => {
     const locked = await post('/api/matches/demo/predictions', { innings: 1, over: 1, bucket: '6-10' }, fan.token);
     expect(locked.status).toBe(409);
 
+    const beyond = await post('/api/matches/demo/predictions', { innings: 1, over: 999, bucket: '6-10' }, fan.token);
+    expect(beyond.status).toBe(400);
+
     const first = await post('/api/matches/demo/predictions', { innings: 1, over: 2, bucket: '6-10' }, fan.token);
     expect(first.status).toBe(201);
     const dup = await post('/api/matches/demo/predictions', { innings: 1, over: 2, bucket: '0-5' }, fan.token);

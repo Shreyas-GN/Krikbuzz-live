@@ -1135,3 +1135,7 @@ html { overflow-x: clip; }
 @media (prefers-reduced-motion: reduce) { .kb-umpire-panel { transition: none; } }
 .kb-umpire-panel .kb-umpire-headline { font-size: clamp(30px, 9.5vw, 42px); }
 .kb-umpire-panel[data-expanded] .kb-umpire-headline { font-size: clamp(40px, 13vw, 56px); }
+
+/* Keyboard skip link: hidden until focused. */
+.kb-skip-link { position: absolute; left: 8px; top: -48px; z-index: 100; padding: 10px 14px; border-radius: 8px; background: #fff; color: #000; font-weight: 700; transition: top 0.15s; }
+.kb-skip-link:focus { top: 8px; }

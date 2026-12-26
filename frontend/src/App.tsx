@@ -699,6 +699,8 @@ export function App() {
 
   return (
     <div className="stadium-backdrop min-h-screen text-[var(--kb-text)]">
+      {/* Hash routing owns the URL, so the skip link moves focus instead of changing the hash. */}
+      <button type="button" className="kb-skip-link" onClick={() => document.getElementById("main-content")?.focus()}>Skip to content</button>
       {/* Black masthead: wordmark, mono nav, controls. */}
       <header ref={headerRef} className="kb-masthead sticky top-0 z-30 px-2.5 sm:px-4">
         <div className="kb-topbar mx-auto grid h-14 max-w-[1100px] xl:max-w-[1280px] grid-cols-[auto_1fr_auto] items-center gap-2 px-2.5 sm:gap-3 sm:px-5">
@@ -777,7 +779,7 @@ export function App() {
 
       <ScoresStrip matches={matches} activeId={activeMatchId} onOpen={(id) => go(matchPath(id))} />
 
-      <main className="mx-auto max-w-[1100px] xl:max-w-[1280px] px-3.5 pb-[calc(11rem+env(safe-area-inset-bottom))] pt-6 sm:px-6 lg:pb-32 lg:pt-8">
+      <main id="main-content" tabIndex={-1} className="outline-none mx-auto max-w-[1100px] xl:max-w-[1280px] px-3.5 pb-[calc(11rem+env(safe-area-inset-bottom))] pt-6 sm:px-6 lg:pb-32 lg:pt-8">
         {route.page === 'matches' && (
           <div className="animate-panel-enter grid gap-12 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-x-10">
             <section aria-label="Featured match" className="min-w-0">
@@ -811,7 +813,7 @@ export function App() {
             </section>
 
             <div className="min-w-0 space-y-12 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto lg:pr-1 kb-scroll">
-              <MatchesHub matches={matches} onOpenMatch={(id) => go(matchPath(id))} onOpenArchives={() => go('/archives')} />
+              <MatchesHub loading={loading} matches={matches} onOpenMatch={(id) => go(matchPath(id))} onOpenArchives={() => go('/archives')} />
 
               <section aria-label="Latest news">
                 <h2 className="kb-display mb-3 text-[28px]">News</h2>

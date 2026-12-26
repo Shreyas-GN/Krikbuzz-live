@@ -8,6 +8,7 @@ interface MatchesHubProps {
   matches: MatchInfo[];
   onOpenMatch: (matchId: string) => void;
   onOpenArchives?: () => void;
+  loading?: boolean;
 }
 
 const RESULTS_SHOWN = 8;
@@ -17,7 +18,7 @@ const UPCOMING_SHOWN = 6;
  * Home fixture list: a competition filter, then Live, Up next and Results.
  * Sections without matches are omitted rather than padded.
  */
-export function MatchesHub({ matches, onOpenMatch, onOpenArchives }: MatchesHubProps) {
+export function MatchesHub({ matches, onOpenMatch, onOpenArchives, loading = false }: MatchesHubProps) {
   const [competition, setCompetition] = useState<string | null>(null);
   const [showAll, setShowAll] = useState(false);
 
@@ -72,7 +73,8 @@ export function MatchesHub({ matches, onOpenMatch, onOpenArchives }: MatchesHubP
           more: () => (onOpenArchives && !competition ? onOpenArchives() : setShowAll(true)),
           moreLabel: `All ${groups.done.length} results`,
         })}
-        {empty && <p className="py-8 text-sm text-[var(--kb-muted)]">No matches in this competition yet.</p>}
+        {empty && loading && <p role="status" className="py-8 text-sm text-[var(--kb-muted)]">Loading matches…</p>}
+        {empty && !loading && <p className="py-8 text-sm text-[var(--kb-muted)]">No matches in this competition yet.</p>}
       </div>
     </div>
   );
