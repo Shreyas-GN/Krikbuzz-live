@@ -103,7 +103,7 @@ flowchart LR
         direction TB
         API["REST API"]
         R["Match rooms"]
-        SIM["Simulator<br/>ball every 2 s / 20 s"]
+        SIM["Simulator<br/>ball every 6 s / 20 s"]
         SIM --> R
         API --- R
     end

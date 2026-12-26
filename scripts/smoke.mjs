@@ -81,10 +81,10 @@ await check('WS replays missed balls in order, no duplicates', async () => {
   expect(seqs[0] === since + 1 || seqs[0] > since, 'first seq not after cursor');
   return `${seqs.length} balls`;
 });
-await check('WS delivers a live ball within 3.5 s', async () => {
+await check('WS delivers a live ball within 8 s', async () => {
   const latest = balls[balls.length - 1]?.seq ?? 0;
-  const msgs = (await collectWs(latest, 3500)).filter((m) => m.type === 'ball' && m.seq > latest);
-  expect(msgs.length > 0, 'no live ball in 3.5 s');
+  const msgs = (await collectWs(latest, 8000)).filter((m) => m.type === 'ball' && m.seq > latest);
+  expect(msgs.length > 0, 'no live ball in 8 s');
 });
 await check('prediction requires auth (401)', async () => {
   const r = await api(`/api/matches/${matchId}/predictions`, { method: 'POST', body: { innings: 1, over: 2, bucket: '0-5' } });

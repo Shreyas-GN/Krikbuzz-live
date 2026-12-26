@@ -8,7 +8,7 @@ Run `cd server && npm test` before presenting.
 - **One Node process (Hono on `@hono/node-server`)** serves the REST API (`server/src/index.ts`) and the built frontend; entry point is `server/src/main.ts`.
 - **One in-memory `Room` per match** (`server/src/match/rooms.ts`, keyed by match id) owns three things for that match:
   - the WebSocket hub (the `ws` library),
-  - the ball simulator (a timer: 2 s for the always-live `demo` match, 20 s by default for tournament matches via `BALL_INTERVAL_MS`),
+  - the ball simulator (a timer: 6 s for the always-live `demo` match, 20 s by default for tournament matches via `BALL_INTERVAL_MS`),
   - the chat endpoint (rate limit and moderation).
 - **Turso (libSQL, SQLite-compatible)** stores users, matches, balls, predictions and chat. `UNIQUE(match_id, seq)` and `UNIQUE(match_id, user_id, innings, over_num)` are enforced by the database, not just app code. Migrations in `server/migrations` run at startup.
 - **Gemini, then Groq** are used for commentary, moderation and Q&A, always behind deterministic guards.
@@ -59,7 +59,7 @@ Honest answer. I have not load-tested anything beyond what the tests cover.
 2. **Single-threaded fan-out.** One Node event loop loops over every socket per ball (`Room.broadcast`). A slow consumer is dropped once its socket buffer passes 1 MB. At very large audiences the loop and outbound bandwidth saturate first. Not load-tested.
 3. **Reconnect storms hit Turso.** Every handshake runs a handful of queries (match, missed balls, scorecard, summary, late catch-up), each a network round trip to Turso. If 100k reconnect together, database latency is the first bottleneck.
    - Fix: keep a recent-ball ring buffer and the latest snapshot in room memory and serve replay from it.
-4. **Per-ball write** (every 2 s for `demo`, about every 20 s for tournament matches) goes over the network to Turso. Fine for a few matches; a buffered batch write is the fix at volume.
+4. **Per-ball write** (every 6 s for `demo`, about every 20 s for tournament matches) goes over the network to Turso. Fine for a few matches; a buffered batch write is the fix at volume.
 5. **Process-local caches and limiters** in `index.ts` (login and Ask throttles, TTL cache) are exact for one instance but do not coordinate across several.
 
 ## Requirement checklist, with honest gaps

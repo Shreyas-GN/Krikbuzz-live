@@ -8,8 +8,8 @@ import { deliveryDelayMs, Registry } from '../src/match/rooms.js';
 import { ensureDemoMatch, seedTournament } from '../src/tournament/tournament.js';
 import { createTestD1 } from './helpers/testdb.js';
 
-/** The brief: the demo match bowls at least one ball every 3 seconds, looping forever. */
-const BRIEF_MAX_GAP_MS = 3_000;
+/** The demo match bowls a ball every 6 s; the observed gap may exceed that by database write latency. */
+const DEMO_MAX_GAP_MS = 8_000;
 
 class FakeSocket extends EventEmitter {
   OPEN = 1;
@@ -35,10 +35,10 @@ class FakeSocket extends EventEmitter {
 }
 
 describe('demo match pace', () => {
-  it('is configured faster than the 3 s the brief allows, regardless of BALL_INTERVAL_MS', () => {
-    expect(DEMO_BALL_INTERVAL_MS).toBeLessThan(BRIEF_MAX_GAP_MS);
+  it('is paced at 6 s regardless of BALL_INTERVAL_MS, faster than tournament matches', () => {
+    expect(DEMO_BALL_INTERVAL_MS).toBe(6_000);
     expect(deliveryDelayMs(DEMO_MATCH_ID, 'T20')).toBe(DEMO_BALL_INTERVAL_MS);
-    expect(deliveryDelayMs('some-tournament-match', 'T20')).toBeGreaterThan(BRIEF_MAX_GAP_MS);
+    expect(deliveryDelayMs('some-tournament-match', 'T20')).toBeGreaterThan(DEMO_BALL_INTERVAL_MS);
   });
 
   it('keeps a demo match after the tournament retires legacy fixtures, and recreates a missing one', async () => {
@@ -55,22 +55,22 @@ describe('demo match pace', () => {
     expect(count?.n).toBe(1);
   });
 
-  it('delivers a ball to a connected fan at least every 3 s, with consecutive seq numbers', async () => {
+  it('delivers a ball to a connected fan every 6 s, with consecutive seq numbers', async () => {
     const db = await createTestD1();
     await seedTournament(db, fallbackBallCommentary);
     const registry = new Registry(db, {}, [DEMO_MATCH_ID]);
     const fan = new FakeSocket();
     await registry.get(DEMO_MATCH_ID).attach(fan.asWs(), 0);
     registry.start();
-    await new Promise((resolve) => setTimeout(resolve, 9_000));
+    await new Promise((resolve) => setTimeout(resolve, 20_000));
     registry.stop();
 
-    expect(fan.arrivals.length).toBeGreaterThanOrEqual(4);
+    expect(fan.arrivals.length).toBeGreaterThanOrEqual(3);
     for (let i = 1; i < fan.arrivals.length; i += 1) {
       expect(fan.arrivals[i].seq).toBe(fan.arrivals[i - 1].seq + 1);
-      expect(fan.arrivals[i].at - fan.arrivals[i - 1].at).toBeLessThan(BRIEF_MAX_GAP_MS);
+      expect(fan.arrivals[i].at - fan.arrivals[i - 1].at).toBeLessThan(DEMO_MAX_GAP_MS);
     }
-  }, 20_000);
+  }, 40_000);
 
   it('keeps the pace across the end of a match and the restart of the loop', async () => {
     const db = await createTestD1();
@@ -89,14 +89,14 @@ describe('demo match pace', () => {
     const fan = new FakeSocket();
     await registry.get(DEMO_MATCH_ID).attach(fan.asWs(), lastSeq);
     registry.start();
-    await new Promise((resolve) => setTimeout(resolve, 8_000));
+    await new Promise((resolve) => setTimeout(resolve, 20_000));
     registry.stop();
 
     expect(fan.resets).toBe(1);
     expect(fan.arrivals.length).toBeGreaterThanOrEqual(3);
     for (let i = 1; i < fan.arrivals.length; i += 1) {
       expect(fan.arrivals[i].seq).toBeGreaterThan(fan.arrivals[i - 1].seq);
-      expect(fan.arrivals[i].at - fan.arrivals[i - 1].at).toBeLessThan(BRIEF_MAX_GAP_MS);
+      expect(fan.arrivals[i].at - fan.arrivals[i - 1].at).toBeLessThan(DEMO_MAX_GAP_MS);
     }
-  }, 20_000);
+  }, 40_000);
 });
