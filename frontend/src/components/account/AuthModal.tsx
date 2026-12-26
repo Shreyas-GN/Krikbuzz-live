@@ -13,6 +13,8 @@ interface AuthModalProps {
 type Mode = 'login' | 'signup';
 
 const MIN_PASSWORD_LENGTH = 4;
+/** Autofocus raises the on-screen keyboard and hides the form on touch devices, so only focus with a mouse. */
+const canAutoFocus = typeof window !== 'undefined' && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** Advisory password tips for signup. Only the minimum length is enforced; the API decides the rest. */
@@ -95,10 +97,10 @@ export function AuthModal({ open, onClose, onSuccess }: AuthModalProps) {
       role="dialog"
       aria-modal="true"
       aria-labelledby="auth-title"
-      className="animate-fade-in fixed inset-0 z-50 grid overflow-y-auto bg-[var(--kb-bg)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]"
+      className="animate-sheet-in fixed inset-0 z-50 grid overflow-y-auto overscroll-contain bg-[var(--kb-bg)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]"
     >
       {/* ── Form side ─────────────────────────────────────────── */}
-      <div className="flex min-h-full flex-col px-5 py-5 sm:px-10 lg:px-14">
+      <div className="flex min-h-dvh min-w-0 flex-col px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] sm:px-10 lg:px-14">
         <header className="flex items-center justify-between">
           <div className="flex items-center gap-2" aria-hidden="true">
             <BrandMark size={24} />
@@ -111,12 +113,12 @@ export function AuthModal({ open, onClose, onSuccess }: AuthModalProps) {
             className="inline-flex h-10 items-center gap-2 rounded-full px-3.5 text-[13px] font-semibold text-[var(--kb-text-2)] transition-colors hover:bg-[var(--kb-surface-hover)] hover:text-[var(--kb-text)] focus-visible:outline-2 focus-visible:outline-[var(--kb-gold)]"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            Back to match
+            Back<span className="hidden sm:inline">&nbsp;to match</span>
           </button>
         </header>
 
-        <main className="mx-auto flex w-full max-w-[400px] flex-1 flex-col justify-center py-10">
-          <h1 id="auth-title" className="font-score text-[56px] uppercase leading-[0.92] text-[var(--kb-text)] sm:text-[64px]">
+        <main className="mx-auto flex w-full max-w-[400px] flex-1 flex-col justify-center py-6 sm:py-10">
+          <h1 id="auth-title" className="font-score text-[clamp(38px,12vw,56px)] uppercase leading-[0.95] text-[var(--kb-text)] sm:text-[64px]">
             {isSignup ? 'Create your account' : 'Welcome back'}
           </h1>
           <p className="mt-3 text-[15px] leading-relaxed text-[var(--kb-text-2)]">
@@ -135,7 +137,7 @@ export function AuthModal({ open, onClose, onSuccess }: AuthModalProps) {
             </div>
           )}
 
-          <form key={mode} onSubmit={handleSubmit} className="mt-7 space-y-4">
+          <form key={mode} onSubmit={handleSubmit} className="mt-6 space-y-4 sm:mt-7">
             {isSignup && (
               <div>
                 <label htmlFor="auth-name" className="mb-1.5 block text-[13px] font-semibold text-[var(--kb-text)]">
@@ -144,7 +146,8 @@ export function AuthModal({ open, onClose, onSuccess }: AuthModalProps) {
                 <input
                   id="auth-name"
                   autoComplete="nickname"
-                  autoFocus
+                  autoFocus={canAutoFocus}
+                  enterKeyHint="next"
                   type="text"
                   required
                   value={name}
@@ -162,7 +165,8 @@ export function AuthModal({ open, onClose, onSuccess }: AuthModalProps) {
               <input
                 id="auth-email"
                 autoComplete="email"
-                autoFocus={!isSignup}
+                autoFocus={!isSignup && canAutoFocus}
+                enterKeyHint="next"
                 type="email"
                 required
                 value={email}
@@ -188,6 +192,7 @@ export function AuthModal({ open, onClose, onSuccess }: AuthModalProps) {
                 <input
                   id="auth-password"
                   autoComplete={isSignup ? 'new-password' : 'current-password'}
+                  enterKeyHint="go"
                   type={showPassword ? 'text' : 'password'}
                   required
                   minLength={MIN_PASSWORD_LENGTH}
@@ -208,7 +213,7 @@ export function AuthModal({ open, onClose, onSuccess }: AuthModalProps) {
               </div>
 
               {isSignup && (
-                <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5" aria-label="Password tips">
+                <ul className="mt-3 grid grid-cols-1 gap-1.5 min-[400px]:grid-cols-2" aria-label="Password tips">
                   {PASSWORD_TIPS.map(({ label, met }) => {
                     const ok = met(password);
                     return (
@@ -238,7 +243,7 @@ export function AuthModal({ open, onClose, onSuccess }: AuthModalProps) {
             <button
               type="submit"
               disabled={loading}
-              className="kb-btn kb-btn-primary kb-btn-flat !mt-7 h-12 w-full gap-2 transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-[var(--kb-text)] disabled:opacity-60"
+              className="kb-btn kb-btn-primary kb-btn-flat !mt-6 h-12 w-full gap-2 transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-[var(--kb-text)] disabled:opacity-60"
             >
               {loading ? (
                 <>

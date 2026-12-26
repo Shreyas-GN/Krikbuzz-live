@@ -125,7 +125,7 @@
     cursor: pointer;
   }
   button:not(:disabled):active {
-    scale: 0.97;
+    scale: 0.98;
   }
   h1,
   h2,
@@ -367,7 +367,7 @@
   /* Mobile: solid tab bar docked to the bottom edge, active tab marked by a top bar. */
   .kb-dock {
     position: fixed;
-    padding: 0 6px;
+    padding: 0 6px env(safe-area-inset-bottom);
     border-radius: 0;
     background: var(--kb-nav-bg);
     border-top: 1px solid var(--kb-border-soft);
@@ -857,18 +857,19 @@
 @keyframes kb-ball-in { 0% { opacity: 0; transform: scale(0.85); } 100% { opacity: 1; transform: scale(1); } }
 @keyframes kb-banner-in { 0% { opacity: 0; transform: translateY(-6px) scale(0.96); } 100% { opacity: 1; transform: translateY(0) scale(1); } }
 @keyframes kb-row-highlight { 0% { background-color: var(--kb-glow); } 100% { background-color: transparent; } }
-@keyframes kb-panel-enter { 0% { opacity: 0; transform: translateY(10px); } 100% { opacity: 1; transform: translateY(0); } }
+@keyframes kb-panel-enter { 0% { opacity: 0; transform: translateY(6px); } 100% { opacity: 1; transform: translateY(0); } }
 @keyframes kb-pill-squish { 0% { transform: scaleX(1) scaleY(1); } 40% { transform: scaleX(1.06) scaleY(0.92); } 100% { transform: scaleX(1) scaleY(1); } }
 @keyframes kb-ball-pop { 0% { opacity: 0; transform: scale(0.5); } 60% { opacity: 1; transform: scale(1.14); } 100% { transform: scale(1); } }
 @keyframes kb-impact-ring { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 55%, transparent); } 100% { box-shadow: 0 0 0 16px transparent; } }
 @keyframes kb-flash { 0% { opacity: 0; } 12% { opacity: 1; } 100% { opacity: 0; } }
-@keyframes kb-shake { 10%, 90% { transform: translateX(-1px); } 20%, 80% { transform: translateX(3px); } 30%, 50%, 70% { transform: translateX(-5px); } 40%, 60% { transform: translateX(5px); } }
+@keyframes kb-shake { 10%, 90% { transform: translateX(-1px); } 20%, 80% { transform: translateX(2px); } 30%, 50%, 70% { transform: translateX(-3px); } 40%, 60% { transform: translateX(3px); } }
 @keyframes kb-tick { 0% { color: var(--kb-gold); } 100% { color: inherit; } }
 @keyframes kb-tick-lead { 0% { color: var(--kb-mint); transform: translateY(-2px); } 100% { color: inherit; transform: none; } }
 @keyframes kb-shimmer { to { translate: 100% 0; } }
 @keyframes kb-meter-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes kb-modal-in { 0% { opacity: 0; transform: translateY(18px); } 100% { opacity: 1; transform: translateY(0); } }
 @keyframes kb-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes kb-sheet-in { from { transform: translateY(24px); } to { transform: none; } }
 @keyframes kb-lock-pop { 0% { transform: scale(0.4) rotate(-30deg); opacity: 0; } 70% { transform: scale(1.25) rotate(6deg); opacity: 1; } 100% { transform: scale(1) rotate(0); } }
 @keyframes kb-ghost-drift { from { transform: translateX(0); } to { transform: translateX(-24px); } }
 @keyframes kb-live-ping { 0% { box-shadow: 0 0 0 0 rgba(255, 69, 58, 0.7); } 100% { box-shadow: 0 0 0 10px rgba(255, 69, 58, 0); } }
@@ -883,17 +884,18 @@
 .animate-ball-pop { animation: kb-ball-pop 380ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 .animate-impact-ring { animation: kb-ball-pop 380ms cubic-bezier(0.22, 1, 0.36, 1) both, kb-impact-ring 800ms ease-out 1 both; }
 .animate-modal-in { animation: kb-modal-in 320ms var(--kb-ease-spring) both; }
+.animate-sheet-in { animation: kb-sheet-in 280ms var(--kb-ease-out) both; }
 .animate-fade-in { animation: kb-fade-in 200ms ease-out both; }
 .animate-lock-pop { animation: kb-lock-pop 420ms var(--kb-ease-spring) both; }
 .kb-live-dot { animation: kb-live-ping 1.6s ease-out infinite; }
 
-.kb-stagger > * { animation: kb-panel-enter 460ms var(--kb-ease-out) both; }
+.kb-stagger > * { animation: kb-panel-enter 320ms var(--kb-ease-out) both; }
 .kb-stagger > *:nth-child(1) { animation-delay: 0ms; }
-.kb-stagger > *:nth-child(2) { animation-delay: 70ms; }
-.kb-stagger > *:nth-child(3) { animation-delay: 140ms; }
-.kb-stagger > *:nth-child(4) { animation-delay: 210ms; }
-.kb-stagger > *:nth-child(5) { animation-delay: 280ms; }
-.kb-stagger > *:nth-child(n + 6) { animation-delay: 340ms; }
+.kb-stagger > *:nth-child(2) { animation-delay: 50ms; }
+.kb-stagger > *:nth-child(3) { animation-delay: 100ms; }
+.kb-stagger > *:nth-child(4) { animation-delay: 150ms; }
+.kb-stagger > *:nth-child(5) { animation-delay: 200ms; }
+.kb-stagger > *:nth-child(n + 6) { animation-delay: 240ms; }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
@@ -930,7 +932,7 @@
 .kb-umpire-panel {
   background: var(--kb-surface); color: var(--kb-text);
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.4), 0 0 0 1px var(--kb-border);
-  animation: kb-panel-enter 0.3s var(--kb-ease-out);
+  animation: kb-sheet-in 0.3s var(--kb-ease-out) both;
 }
 .kb-umpire-title {
   font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 800; font-size: 20px;
@@ -938,7 +940,7 @@
 }
 .kb-umpire-headline {
   font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 800; text-transform: uppercase;
-  font-size: 56px; line-height: 0.92; letter-spacing: 0.005em;
+  font-size: clamp(40px, 14vw, 56px); line-height: 0.92; letter-spacing: 0.005em;
 }
 .kb-umpire-answer { border-left: 3px solid var(--kb-gold); padding-left: 12px; }
 .kb-umpire-composer {
@@ -977,11 +979,11 @@
 @keyframes kb-dock-rise { 0% { opacity: 0; transform: translateY(18px) scale(0.97); } 100% { opacity: 1; transform: none; } }
 @keyframes kb-reveal { from { opacity: 0; transform: translateY(22px) scale(0.985); } to { opacity: 1; transform: none; } }
 
-/* Cards rise into view as they scroll in (progressive enhancement). */
-@supports (animation-timeline: view()) {
-  main .glass-panel:not(.animate-panel-enter):not(.kb-lead) {
-    animation: kb-reveal linear both;
-    animation-timeline: view();
-    animation-range: entry 0% entry 30%;
-  }
+/* Phones: let the document itself own horizontal clipping, and skip hover-only movement that sticks after a tap. */
+html { overflow-x: clip; }
+@media (hover: none) {
+  .kb-interactive:hover .kb-arrow,
+  .kb-btn:hover .kb-btn-tile svg,
+  .kb-icon-btn[data-spin]:hover svg { translate: none; rotate: none; }
+  .kb-btn:hover:not(:disabled) { filter: none; }
 }

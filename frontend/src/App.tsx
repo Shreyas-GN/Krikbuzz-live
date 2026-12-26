@@ -649,16 +649,16 @@ export function App() {
     <div className="stadium-backdrop min-h-screen text-[var(--kb-text)]">
       {/* Black masthead: wordmark, mono nav, controls. */}
       <header ref={headerRef} className="kb-masthead sticky top-0 z-30 px-2.5 sm:px-4">
-        <div className="kb-topbar mx-auto grid h-14 max-w-[1100px] xl:max-w-[1280px] grid-cols-[auto_1fr_auto] items-center gap-3 px-3.5 sm:px-5">
+        <div className="kb-topbar mx-auto grid h-14 max-w-[1100px] xl:max-w-[1280px] grid-cols-[auto_1fr_auto] items-center gap-2 px-2.5 sm:gap-3 sm:px-5">
           <button
             type="button"
             onClick={() => go('/')}
             aria-label="Krikbuzz Live home"
-            className="flex items-center gap-2 text-left"
+            className="flex min-w-0 items-center gap-2 text-left"
           >
             <BrandMark size={26} />
             <span className="kb-wordmark">Krikbuzz</span>
-            <span className="kb-sticker">Live</span>
+            <span className="kb-sticker max-[359px]:hidden">Live</span>
           </button>
 
           <PrimaryNav active={activeNav} onChange={(key) => go(navPath(key))} />
@@ -713,7 +713,7 @@ export function App() {
                 </button>
               </>
             ) : (
-              <button type="button" onClick={() => setAuthModalOpen(true)} className="kb-btn kb-btn-primary min-h-[38px] px-4">
+              <button type="button" onClick={() => setAuthModalOpen(true)} className="kb-btn kb-btn-primary min-h-[38px] gap-1.5 px-3 sm:px-4">
                 <UserIcon className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Sign in</span>
               </button>
@@ -725,7 +725,7 @@ export function App() {
 
       <ScoresStrip matches={matches} activeId={activeMatchId} onOpen={(id) => go(matchPath(id))} />
 
-      <main className="mx-auto max-w-[1100px] xl:max-w-[1280px] px-3.5 pb-48 pt-6 sm:px-6 lg:pb-32 lg:pt-8">
+      <main className="mx-auto max-w-[1100px] xl:max-w-[1280px] px-3.5 pb-[calc(11rem+env(safe-area-inset-bottom))] pt-6 sm:px-6 lg:pb-32 lg:pt-8">
         {route.page === 'matches' && (
           <div className="animate-panel-enter grid gap-12 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-x-10">
             <section aria-label="Featured match" className="min-w-0">
@@ -781,7 +781,7 @@ export function App() {
               </p>
               <MatchTabBar active={route.tab} onChange={handleTabChange} />
 
-              <div key={route.tab} className="animate-panel-enter mt-6 min-h-[calc(100vh-10rem)] min-w-0">
+              <div key={route.tab} className="animate-panel-enter mt-6 min-h-[calc(100dvh-10rem)] min-w-0">
                 {route.tab === 'overview' && (
                   <div className={columns}>
                     <MatchCommentary

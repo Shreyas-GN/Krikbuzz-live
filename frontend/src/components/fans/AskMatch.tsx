@@ -57,15 +57,45 @@ export function AskMatch({ match, scorecard, onAsk }: AskMatchProps) {
     if (log) log.scrollTo({ top: log.scrollHeight, behavior: 'smooth' });
   }, [turns.length, loading]);
 
+  // Phones: lock the page behind the full-screen panel, and size the panel to the visual viewport so the
+  // on-screen keyboard never covers the composer. Only a mouse user gets the input focused on open.
   useEffect(() => {
     if (!open) return;
-    inputRef.current?.focus();
+    if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) inputRef.current?.focus();
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const vv = window.visualViewport;
+    const root = document.documentElement;
+    const sync = () => {
+      if (!vv) return;
+      root.style.setProperty('--kb-vvh', `${vv.height}px`);
+      root.style.setProperty('--kb-vvt', `${vv.offsetTop}px`);
+      logRef.current?.scrollTo({ top: logRef.current.scrollHeight });
+    };
+    sync();
+    vv?.addEventListener('resize', sync);
+    vv?.addEventListener('scroll', sync);
     const onKey = (e: globalThis.KeyboardEvent) => {
       if (e.key === 'Escape') close();
     };
     document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = previousOverflow;
+      vv?.removeEventListener('resize', sync);
+      vv?.removeEventListener('scroll', sync);
+      root.style.removeProperty('--kb-vvh');
+      root.style.removeProperty('--kb-vvt');
+    };
   }, [open]);
+
+  // Grow the composer with its text (up to the CSS max-height) instead of scrolling a one-line box.
+  useEffect(() => {
+    const el = inputRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${el.scrollHeight}px`;
+  }, [draft, open]);
 
   function close() {
     setOpen(false);
@@ -163,7 +193,7 @@ export function AskMatch({ match, scorecard, onAsk }: AskMatchProps) {
         aria-label="Chat with Umpire AI"
         aria-haspopup="dialog"
         aria-expanded={open}
-        className={`kb-umpire-launcher fixed bottom-[calc(80px+76px+env(safe-area-inset-bottom))] right-3 z-40 lg:bottom-[96px] lg:right-5 ${
+        className={`kb-umpire-launcher fixed bottom-[calc(62px+68px+env(safe-area-inset-bottom))] right-3 z-40 lg:bottom-[96px] lg:right-5 ${
           open ? 'pointer-events-none scale-75 opacity-0' : ''
         }`}
       >
@@ -177,9 +207,9 @@ export function AskMatch({ match, scorecard, onAsk }: AskMatchProps) {
         <section
           role="dialog"
           aria-label="Umpire AI chat"
-          className="kb-umpire-panel fixed inset-0 z-50 flex flex-col sm:inset-auto sm:bottom-5 sm:right-5 sm:h-[min(640px,calc(100dvh-40px))] sm:w-[400px] sm:rounded-[22px]"
+          className="kb-umpire-panel fixed inset-x-0 top-[var(--kb-vvt,0px)] z-50 flex h-[var(--kb-vvh,100dvh)] flex-col overflow-hidden sm:inset-auto sm:bottom-5 sm:right-5 sm:h-[min(640px,calc(100dvh-40px))] sm:w-[400px] sm:rounded-[22px]"
         >
-          <header className="flex items-center justify-between gap-3 border-b border-[var(--kb-border-soft)] px-4 py-3.5">
+          <header className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--kb-border-soft)] px-4 pb-3.5 pt-[max(0.875rem,env(safe-area-inset-top))] sm:pt-3.5">
             <div className="flex min-w-0 items-center gap-2.5">
               <span className="kb-umpire-mark kb-umpire-mark-sm" aria-hidden="true">
                 <MessageSquareText className="h-3.5 w-3.5" />
@@ -208,10 +238,10 @@ export function AskMatch({ match, scorecard, onAsk }: AskMatchProps) {
             ref={logRef}
             role="log"
             aria-live="polite"
-            className="kb-scroll min-h-0 flex-1 space-y-5 overflow-y-auto px-4 py-4"
+            className="kb-scroll min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-4 py-4"
           >
             {turns.length === 0 && (
-              <div className="flex h-full flex-col justify-end pb-2">
+              <div className="flex min-h-full flex-col justify-end pb-2">
                 <p className="kb-eyebrow mb-3">AI assistant · {teamA} v {teamB}</p>
                 <p className="kb-umpire-headline text-[var(--kb-text)]">
                   Ask me
@@ -241,7 +271,7 @@ export function AskMatch({ match, scorecard, onAsk }: AskMatchProps) {
             {turns.map((turn) =>
               turn.role === 'user' ? (
                 <div key={turn.id} className="animate-panel-enter flex justify-end">
-                  <p className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-sm bg-[var(--kb-cta-bg)] px-4 py-2.5 text-sm font-medium text-[var(--kb-cta-ink)]">
+                  <p className="max-w-[85%] break-words whitespace-pre-wrap rounded-2xl rounded-br-sm bg-[var(--kb-cta-bg)] px-4 py-2.5 text-sm font-medium text-[var(--kb-cta-ink)]">
                     {turn.text}
                   </p>
                 </div>
@@ -250,7 +280,7 @@ export function AskMatch({ match, scorecard, onAsk }: AskMatchProps) {
                   <p className="kb-eyebrow mb-1.5">Umpire AI</p>
                   <div className="kb-umpire-answer">
                     <p
-                      className={`whitespace-pre-wrap text-sm leading-relaxed ${
+                      className={`break-words whitespace-pre-wrap text-sm leading-relaxed ${
                         turn.isError ? 'text-[var(--kb-red)]' : 'text-[var(--kb-text)]'
                       }`}
                     >
@@ -291,7 +321,7 @@ export function AskMatch({ match, scorecard, onAsk }: AskMatchProps) {
             )}
           </div>
 
-          <div className="px-3 pb-3 pt-1 sm:px-4 sm:pb-4">
+          <div className="px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-1 sm:px-4 sm:pb-4">
             <form onSubmit={handleSubmit} className="kb-umpire-composer flex items-end gap-1.5 p-1.5">
               <button
                 type="button"
@@ -315,7 +345,7 @@ export function AskMatch({ match, scorecard, onAsk }: AskMatchProps) {
                 maxLength={500}
                 placeholder="Message Umpire AI…"
                 aria-label="Message Umpire AI"
-                className="max-h-28 min-h-10 min-w-0 flex-1 resize-none bg-transparent px-1 py-2.5 text-sm text-[var(--kb-text)] placeholder-[var(--kb-muted)] focus:outline-none"
+                className="max-h-28 min-h-10 min-w-0 flex-1 resize-none bg-transparent px-1 py-2.5 text-base text-[var(--kb-text)] placeholder-[var(--kb-muted)] focus:outline-none sm:text-sm"
               />
               <button type="submit" disabled={loading || !draft.trim()} aria-label="Send question" className="kb-umpire-send">
                 <ArrowRight className="h-4 w-4" />

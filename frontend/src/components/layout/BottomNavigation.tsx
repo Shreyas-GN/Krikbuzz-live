@@ -41,7 +41,7 @@ export function BottomNavigation({ active, onChange }: NavProps) {
   return (
     <nav
       aria-label="Primary mobile navigation"
-      className="kb-dock inset-x-3 bottom-[calc(10px+env(safe-area-inset-bottom))] z-40 flex lg:hidden"
+      className="kb-dock inset-x-0 bottom-0 z-40 flex lg:hidden"
       style={{ ['--i' as string]: Math.max(index, 0), ['--n' as string]: items.length }}
     >
       {index >= 0 && <span className="kb-dock-pill" aria-hidden="true" />}
